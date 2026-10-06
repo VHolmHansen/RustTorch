@@ -1,4 +1,7 @@
 // https://huggingface.co/blog/KeighBee/tensors-from-scratch-in-rust-p1
+// https://huggingface.co/blog/KeighBee/tensors-from-scratch-in-rust-p2
+// https://huggingface.co/blog/KeighBee/tensors-from-scratch-in-rust-p3
+
 use crate::tensor::zero_able::*;
 
 struct TensorShape {
