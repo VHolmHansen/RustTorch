@@ -16,9 +16,9 @@ impl TensorShape {
 
         indices.iter().zip(self.shape.iter())
             .rev()
-            .scan(1, |stride, (&idx, &dim_size)| {
-                let result = idx * *stride;
-                *stride *= dim_size;
+            .scan(1, |stride, (&idx, &dim_size)| { // we reverse it because the last dimension has stride 1, and the other is a product of the other strides
+                let result = idx * *stride; // the contribution of the dimension, its stride times the index
+                *stride *= dim_size; // calculate the next stride, this dimension size times the previous ones
                 Some(result)
             })
             .sum()
@@ -32,8 +32,8 @@ impl TensorShape {
         let mut remaining_index = index;
 
         for (i, &dim_size) in self.shape.iter().enumerate().rev() {
-            indices[i] = remaining_index % dim_size;
-            remaining_index /= dim_size;
+            indices[i] = remaining_index % dim_size; // modulo dimension size, give that coordinate
+            remaining_index /= dim_size; // the remainder is needed to get the other parts of the coordinate
         }
 
         indices
