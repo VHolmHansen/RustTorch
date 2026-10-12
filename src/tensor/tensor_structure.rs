@@ -69,3 +69,33 @@ impl<T : Zeroable + Clone> Tensor<T> {
     }
 }
 
+use std::ops::{Index, IndexMut}; // getting these from std makes it so we should be able to say Tensor[index] = ...
+
+// thereis a mutable and immutable options
+impl<T> Index<usize> for TensorStorage<T> { // normal index, has only access/read
+    type Output = T;
+    fn index(&self, index: usize) -> &Self::Output {
+        &self.data[index]
+    }
+}
+
+impl<T> IndexMut<usize> for TensorStorage<T> { // indexmut makes it so we can have mutable objects for which we can overwrite values
+    fn index_mut(&mut self, index: usize) -> &mut Self::Output {
+        &mut self.data[index]
+    }
+}
+
+impl<T : Zeroable> Index<&[usize]> for Tensor<T> { // with them defined for tensorstorage, we can also do them for tensor
+    // since now we should be able to do tensorstorage[index], after this we can do tensor[index], and it will access it in tensorstorage
+    type Output = T;
+
+    fn index(&self, indices: &[usize]) -> &Self::Output {
+        &self.storage[self.shape.ravel_index(indices)]
+    }
+}
+
+impl<T : Zeroable> IndexMut<&[usize]> for Tensor<T> { // also impl for the mutable version
+    fn index_mut(&mut self, indices: &[usize]) -> &mut Self::Output {
+        &mut self.storage[self.shape.ravel_index(indices)]
+    }
+}
