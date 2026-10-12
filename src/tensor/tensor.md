@@ -55,3 +55,5 @@ With remainder $1 / 2 = 0$, now that we have no remainder we see that we have co
 $$
 \begin{bmatrix} 1, 2, 3 \end{bmatrix}
 $$
+### Precomputed strides
+In the file there is a upgraded version, where the strides are precomputed. 

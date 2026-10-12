@@ -5,28 +5,34 @@
 use crate::tensor::zero_able::*;
 
 struct TensorShape {
-    shape : Vec<usize> // defines shape of vector, matrix or tensor, i.e. [3] a vector with 3, [2,3] a 2x3 matrix
+    shape : Vec<usize>, // defines shape of vector, matrix or tensor, i.e. [3] a vector with 3, [2,3] a 2x3 matrix
+    strides : Vec<usize> // an upgraded version with strides precomputed
 }
 
 impl TensorShape {
+    fn new(shape: Vec<usize>) -> Self {
+        let mut strides = vec![1; shape.len()];
+        for i in (0..shape.len().saturating_sub(1)).rev() {
+            strides[i] = strides[i + 1] * shape[i + 1]; // precomputation of the strides
+        }
+        TensorShape { shape, strides }
+    }
     fn size(&self) -> usize {
             self.shape.iter().product()
     }
-    fn ravel_index(&self, indices: &[usize]) -> usize {
+    fn ravel_index(&self, indices: &[usize]) -> usize { // updated version with precomputed strides
         if indices.len() != self.shape.len() {
             panic!("Indices length does not match tensor shape dimensions.");
         }
 
-        indices.iter().zip(self.shape.iter())
-            .rev()
-            .scan(1, |stride, (&idx, &dim_size)| { // we reverse it because the last dimension has stride 1, and the other is a product of the other strides
-                let result = idx * *stride; // the contribution of the dimension, its stride times the index
-                *stride *= dim_size; // calculate the next stride, this dimension size times the previous ones
-                Some(result)
-            })
+        indices
+            .iter()
+            .zip(self.strides.iter()) 
+            .map(|(&idx, &stride)| idx * stride) 
             .sum()
     }
-    fn unravel_index(&self, index: usize) -> Vec<usize> {
+
+    fn unravel_index(&self, index: usize) -> Vec<usize> { // updated version with precomputed strides
         if self.shape.is_empty() {
             return vec![];
         }
@@ -34,9 +40,9 @@ impl TensorShape {
         let mut indices = vec![0; self.shape.len()];
         let mut remaining_index = index;
 
-        for (i, &dim_size) in self.shape.iter().enumerate().rev() {
-            indices[i] = remaining_index % dim_size; // modulo dimension size, give that coordinate
-            remaining_index /= dim_size; // the remainder is needed to get the other parts of the coordinate
+        for (i, &stride) in self.strides.iter().enumerate() {
+            indices[i] = remaining_index / stride; 
+            remaining_index %= stride; 
         }
 
         indices
@@ -63,7 +69,7 @@ impl<T: Zeroable + Clone> TensorStorage<T> {
 
 impl<T : Zeroable + Clone> Tensor<T> {
     fn zeros(shape: Vec<usize>) -> Self {
-        let shape = TensorShape { shape };
+        let shape = TensorShape::new(shape); // Changed
         let storage = TensorStorage::<T>::zeros(shape.size());
         Tensor { shape, storage }
     }
