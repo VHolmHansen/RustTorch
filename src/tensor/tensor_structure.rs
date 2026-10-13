@@ -3,7 +3,7 @@
 // https://huggingface.co/blog/KeighBee/tensors-from-scratch-in-rust-p3
 
 use crate::tensor::zero_able::*;
-
+#[derive(Debug, Clone, PartialEq)]
 struct TensorShape {
     shape : Vec<usize>, // defines shape of vector, matrix or tensor, i.e. [3] a vector with 3, [2,3] a 2x3 matrix
     strides : Vec<usize> // an upgraded version with strides precomputed
@@ -47,14 +47,18 @@ impl TensorShape {
 
         indices
     }
-
+    fn permute(&self, permuted_indices: &[usize]) -> Self { // permute operation for tensorshape
+        let shape = permuted_indices.iter().map(|&i| self.shape[i]).collect();
+        let strides = permuted_indices.iter().map(|&i| self.strides[i]).collect();
+        Self { shape, strides }
+    }
 
 }
-
+#[derive(Debug, Clone, PartialEq)]
 struct TensorStorage<T> {
     data : Vec<T>
 }
-
+#[derive(Debug, Clone, PartialEq)]
 pub struct Tensor<T : Zeroable> { // actual tensor, have defined the data it stores, and the shape, where there should be a matchup
     shape: TensorShape,
     storage: TensorStorage<T>,
@@ -103,5 +107,14 @@ impl<T : Zeroable> Index<&[usize]> for Tensor<T> { // with them defined for tens
 impl<T : Zeroable> IndexMut<&[usize]> for Tensor<T> { // also impl for the mutable version
     fn index_mut(&mut self, indices: &[usize]) -> &mut Self::Output {
         &mut self.storage[self.shape.ravel_index(indices)]
+    }
+}
+
+impl<T: Clone + Zeroable> Tensor<T> {
+    fn permute(&self, permuted_indices: &[usize]) -> Self {
+        Tensor {
+            shape: self.shape.permute(permuted_indices),
+            storage: self.storage.clone(),
+        }
     }
 }
