@@ -81,3 +81,33 @@ T[:, :4, 2:10, :]
 Often we define when starting at a slice as ```2:```. 
 ## Skip
 Skip is correlated with slicing. The difference here is that while we want to slice to a point as in ```2:```. Now what we also wants to do is ```:2``` which is skipping up until that point. This is done similarly to slicing. 
+
+### Map
+Here we want to apply something to each value of a tensor, the function therefore takes a scalar and returns a scalar.
+````
+data: self.data.iter().map(f).collect()
+````
+Here the function f is the scalar $\to$ scalar. A cool thing about the implementation:
+````
+fn map<F, U : Zeroable>(&self, f: F) -> Tensor<U>
+````
+It doesnt have to return objects of the same type, or it has to return a tensor, but it could take floats and return intgers.
+
+### Reduce
+This function wants to combine over subtensors in an axis using a associative function. It could for example be summing over an axis of a matrix, or summing a vector. So for example we could have a tensor that is:
+$$
+[b, h, w, c]
+$$
+This we would like to turn into:
+$$
+[b, w, c]
+$$
+So we would want for each entry to do a $f(Tensor) \to Scalar$
+Usually this function should be binary associative so it can be done in parallel. 
+
+### Broadcast
+This operation works on multiple tensors, it applies a binary scalar function elementwise over a given set of corresponding dimensions. This helps with doing matrix multiplication or addition. 
+The idea is that if we have T1 of shape $[b,h,w,c]$ and a T1 with shape $[c]$ then we shold be able to do:
+```
+Output[i, j, k, l] = func(T1[i, j, k, l], T2[l])
+```

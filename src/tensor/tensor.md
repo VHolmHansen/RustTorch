@@ -56,4 +56,11 @@ $$
 \begin{bmatrix} 1, 2, 3 \end{bmatrix}
 $$
 ### Precomputed strides
-In the file there is a upgraded version, where the strides are precomputed. 
+In the file there is a upgraded version, where the strides are precomputed.
+
+### Tensor hierarchy
+The tensor hierarchy is that we have 4 different tyeps of dimensions:
+- 0D is called a scalar, it is a single number and its structure is simply a single value
+- 1D is called a vector, it is a list of numbers and its structure is simply that a list of scalars
+- 2D is called a matrix, it is a list of lists of numbers, and its structure is therefore a lsit of vectors
+- 3D is called a tensor, it is a list of list of lists of numbers, and its structure is therefore a list of matrices
