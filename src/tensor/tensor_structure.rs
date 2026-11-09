@@ -502,7 +502,7 @@ impl<T : Zeroable> IndexMut<&[usize]> for Tensor<T> { // also impl for the mutab
     }
 }
 
-impl<T: Clone + Zeroable> Tensor<T> {
+impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
     fn permute(&self, permuted_indices: &[usize]) -> Self { // when calling permute we simply need to permute the shape
         Tensor {
             shape: self.shape.permute(permuted_indices),
@@ -531,6 +531,44 @@ impl<T: Clone + Zeroable> Tensor<T> {
         Tensor {
             shape: self.shape.skip(dim, step),
             storage: self.storage.clone(),
+        }
+    }
+    pub fn tensor_scalar(value: T) -> Self { // making a scalar, and making this function public
+        Tensor {
+            shape: TensorShape::new(vec![]), // it is supposed to have 0 dimensions
+            storage: TensorStorage { data: vec![value] },
+        }
+    }
+    pub fn tensor_vector(value: Vec<T>) -> Self {
+        Tensor {
+            shape: TensorShape::new(vec![value.len()]),
+            storage: TensorStorage { data: value },
+        }
+    }
+
+    pub fn tensor_to_string(tensor: Tensor<T>) -> std::string::String {
+        match tensor.shape.shape[..] {
+            [] => {
+                tensor.storage.index(0).to_string()
+            },
+            [n] => {
+                let mut stringer: String = tensor.storage.data.iter().map(|x| format!(", {x}")).collect();
+                stringer.push_str("]");
+                stringer.replace_range(0..2, "["); // maybe there is a better way to do this
+                stringer
+            },
+            [n1, n2] => {
+                let mut stringer : String = String::from("[,");
+                for i in 0..n1 {
+                    stringer.push_str("[");
+                    for j in 0..n2 {
+
+                    }
+                    stringer.push_str("] \n");
+                }
+                stringer
+            },
+            _ => panic!("Illegal tensor shape")
         }
     }
 }
