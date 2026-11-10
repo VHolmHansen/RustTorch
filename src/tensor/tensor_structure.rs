@@ -546,6 +546,22 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
         }
     }
 
+    pub fn tensor_matrix(value: Vec<Vec<T>>) -> Self {
+        let rows = value.len();
+        let cols = value.first().map_or(0, |row| row.len());
+
+        for (i, row) in value.iter().enumerate() {
+            assert_eq!(row.len(), cols, "illegal matrix: row {i} has length {}, expected {cols}", row.len());
+        }
+        let shape = TensorShape::new(vec![rows, cols]);
+        let data: Vec<T> = value.into_iter().flatten().collect();
+
+        Tensor {
+            shape,
+            storage: TensorStorage { data },
+        }
+    }
+
     pub fn tensor_to_string(tensor: Tensor<T>) -> std::string::String {
         match tensor.shape.shape[..] {
             [] => {
@@ -558,17 +574,26 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
                 stringer
             },
             [n1, n2] => {
-                let mut stringer : String = String::from("[,");
+                let mut stringer : String = String::from("[");
                 for i in 0..n1 {
                     stringer.push_str("[");
                     for j in 0..n2 {
-
+                        let index = &[i, j];
+                        let current_val = tensor.index(index).clone();
+                        stringer.push_str(&*current_val.to_string());
+                        if j != n2-1 {
+                            stringer.push_str(",");
+                        }
                     }
-                    stringer.push_str("] \n");
+                    stringer.push_str("]");
+                    if i != n1-1 {
+                        stringer.push_str(",");
+                    }
                 }
+                stringer.push_str("]");
                 stringer
             },
-            _ => panic!("Illegal tensor shape")
+            _ => format!("tensor with shape {:?}", tensor.shape.shape)
         }
     }
 }
