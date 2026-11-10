@@ -545,7 +545,6 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
             storage: TensorStorage { data: value },
         }
     }
-
     pub fn tensor_matrix(value: Vec<Vec<T>>) -> Self {
         let rows = value.len();
         let cols = value.first().map_or(0, |row| row.len());
@@ -561,7 +560,6 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
             storage: TensorStorage { data },
         }
     }
-
     pub fn tensor_to_string(tensor: Tensor<T>) -> std::string::String {
         match tensor.shape.shape[..] {
             [] => {
@@ -596,4 +594,5 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
             _ => format!("tensor with shape {:?}", tensor.shape.shape)
         }
     }
+
 }
