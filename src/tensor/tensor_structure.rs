@@ -265,7 +265,7 @@ impl<T: Zeroable + Clone> TensorStorage<T> {
         F: Fn(&T) -> U,
     {
         TensorStorage {
-            data: self.data.iter().map(f).collect(),
+            data: self.data.iter().map(f).collect(), // map simply takes a function, and applies it to every value
         }
     }
     fn reduce<F>(&self, shape: &TensorShape, dim: usize, f: F) -> TensorStorage<T>
