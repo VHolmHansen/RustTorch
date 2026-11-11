@@ -560,6 +560,26 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
             storage: TensorStorage { data },
         }
     }
+    pub fn three_dimensional_tensor(value: Vec<Vec<Vec<T>>>) -> Self {
+        let height = value.len();
+        let width = value[0].len();
+        let depth = value[0][0].len();
+
+        for (i, row) in value.iter().enumerate() {
+            assert_eq!(row.len(), width);
+            for (j, col) in row.iter().enumerate() {
+                assert_eq!(col.len(), depth);
+            }
+        }
+        let data_1 : Vec<Vec<T>> = value.into_iter().flatten().collect();
+        let data : Vec<T> = data_1.into_iter().flatten().collect();
+
+        Tensor {
+            shape: TensorShape::new(vec![height, width, depth]),
+            storage: TensorStorage { data },
+        }
+    }
+
     pub fn tensor_to_string(tensor: Tensor<T>) -> std::string::String {
         match tensor.shape.shape[..] {
             [] => {
@@ -582,6 +602,33 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
                         if j != n2-1 {
                             stringer.push_str(",");
                         }
+                    }
+                    stringer.push_str("]");
+                    if i != n1-1 {
+                        stringer.push_str(",");
+                    }
+                }
+                stringer.push_str("]");
+                stringer
+            },
+            [n1, n2, n3] => {
+                let mut stringer : String = String::from("[");
+                for i in 0..n1 {
+                    stringer.push_str("[");
+                    for j in 0..n2 {
+                        stringer.push_str("[");
+                        for k in 0..n3 {
+                            let index = &[i, j, k];
+                            let current_val = tensor.index(index).clone();
+                            stringer.push_str(&*current_val.to_string());
+                            if k != n3-1 {
+                                stringer.push_str(",");
+                            }
+                        }
+                        if j != n2-1 {
+                            stringer.push_str(",");
+                        }
+                        stringer.push_str("]");
                     }
                     stringer.push_str("]");
                     if i != n1-1 {
