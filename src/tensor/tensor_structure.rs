@@ -3,7 +3,7 @@
 // https://huggingface.co/blog/KeighBee/tensors-from-scratch-in-rust-p3
 
 use crate::tensor::zero_able::*;
-use std::ops::RangeInclusive; // range inclusive, is  the rust 1..=2, so a range that is also inclusive
+use std::ops::{Add, Mul, RangeInclusive}; // range inclusive, is  the rust 1..=2, so a range that is also inclusive
 use std::ops::{Index, IndexMut}; // getting these from std makes it so we should be able to say Tensor[index] = ...
 #[derive(Debug, Clone, PartialEq)]
 struct TensorShape {
@@ -642,5 +642,21 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
             _ => format!("tensor with shape {:?}", tensor.shape.shape)
         }
     }
+}
+// for implementations
+impl<T> Tensor<T>
+where
+    T: Clone + Zeroable + std::fmt::Display,
+    for<'a> &'a T: Mul<&'a T, Output = T>, for<'a> &'a T: Add<&'a T, Output = T> { // this tells us that the primitive types that can do the matrix mul, it says that for any lifetime 'a, a reference &'a T can be multiplied by another reference and the output will be a T that the mul operation can control
+    pub fn matrix_mul(&self, other: &Tensor<T>) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        assert_eq!(self.shape.shape.len(), other.shape.shape.len());
+        assert_eq!(self.shape.shape[1], other.shape.shape[0]); // sanity check for them both being matrices, and that column match row
 
+        let tensor_with_products = self.broadcast_op(other, &[(1,0)], |a,b| a  * b); // this makes a [r1, c1/r2, c2], so a tensor, that is the products A[i,j] * B[j,i]
+        let matrix_mul = tensor_with_products.reduce(1, |a, b| a+b); // sums the last dimensions
+
+        matrix_mul
+
+    }
 }
