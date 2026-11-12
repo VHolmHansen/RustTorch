@@ -614,9 +614,9 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
             [n1, n2, n3] => {
                 let mut stringer : String = String::from("[");
                 for i in 0..n1 {
-                    stringer.push_str("[");
+                    stringer.push_str("\n[");
                     for j in 0..n2 {
-                        stringer.push_str("[");
+                        stringer.push_str("\n \t[");
                         for k in 0..n3 {
                             let index = &[i, j, k];
                             let current_val = tensor.index(index).clone();
@@ -625,17 +625,18 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
                                 stringer.push_str(",");
                             }
                         }
+                        stringer.push_str("]");
                         if j != n2-1 {
                             stringer.push_str(",");
                         }
-                        stringer.push_str("]");
+
                     }
-                    stringer.push_str("]");
+                    stringer.push_str("\n]");
                     if i != n1-1 {
                         stringer.push_str(",");
                     }
                 }
-                stringer.push_str("]");
+                stringer.push_str("\n]");
                 stringer
             },
             _ => format!("tensor with shape {:?}", tensor.shape.shape)
