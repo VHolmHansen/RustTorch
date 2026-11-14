@@ -669,6 +669,10 @@ where
         let matrix_mul = tensor_with_products.reduce(1, |a, b| a+b); // sums the last dimensions
 
         matrix_mul
-
+    }
+}
+impl<T> Tensor<T> where T: Clone + Zeroable + std::fmt::Display {
+    pub fn transpose(&self) -> Tensor<T> {
+        self.permute(&[1, 0])
     }
 }
