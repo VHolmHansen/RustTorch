@@ -670,6 +670,17 @@ where
 
         matrix_mul
     }
+    pub fn inner_product(&self, other: &Tensor<T>) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        assert_eq!(self.shape.shape.len(), other.shape.shape.len());
+        assert_eq!(self.shape.shape[0], other.shape.shape[1]);
+        
+        let value = self.matrix_mul(other);
+        Tensor {
+            shape: TensorShape::new(vec![]), // it is supposed to have 0 dimensions
+            storage: TensorStorage { data: vec![value.storage.index(0).clone()] },
+        }
+    }
 }
 impl<T> Tensor<T> where T: Clone + Zeroable + std::fmt::Display {
     pub fn transpose(&self) -> Tensor<T> {

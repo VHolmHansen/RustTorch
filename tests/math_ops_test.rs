@@ -47,4 +47,16 @@ mod math_ops_test {
         let stringer_i = "[[1,0],[0,1]]".to_string();
         assert_eq!(stringer, stringer_i)
     }
+
+    #[test]
+    fn test_inner_product(){
+        let a : Vec<f64> = vec![1.0, 2.0, 3.0];
+        let A = Tensor::tensor_vector(a);
+        let A_T = A.transpose();
+
+        let value = A.inner_product(&A_T);
+        let stringer = Tensor::tensor_to_string(value);
+
+        assert_eq!(stringer, "14".to_string())
+    }
 }
