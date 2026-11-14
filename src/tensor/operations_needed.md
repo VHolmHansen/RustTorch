@@ -19,3 +19,9 @@ Operations needed:
 - Functions that simply check: if square, is symmetric and orthogonal
 - Frobenius norm
 - Trace, sum of the diagonal
+- Various machine learning operations
+  - Softmax
+  - ReLU
+  - GeLU
+  - Exponential
+- General map function
