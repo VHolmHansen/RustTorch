@@ -59,4 +59,14 @@ mod math_ops_test {
 
         assert_eq!(stringer, "14".to_string())
     }
+
+    #[test]
+    fn test_vector_norm(){
+        let a : Vec<f64> = vec![4.0, 3.0,];
+        let A = Tensor::tensor_vector(a);
+        let norm = A.vector_norm();
+
+        let stringer = Tensor::tensor_to_string(norm);
+        assert_eq!(stringer, "5".to_string());
+    }
 }

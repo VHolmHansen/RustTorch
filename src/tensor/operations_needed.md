@@ -1,9 +1,5 @@
 Operations needed:
-- Matrix mult
-- Transpose
 - Eucledian norm
-- Inner product
-- Outer product
 - Eucledian distance
 - Addition, subtraction of vectors and matrix
 - Addition, subtraction with scalars
@@ -25,3 +21,9 @@ Operations needed:
   - GeLU
   - Exponential
 - General map function
+
+Operations implemented:
+- Matrix mult
+- Transpose 
+- Inner product 
+- Outer product (implemented implicit by matrix_mul)

@@ -4,7 +4,10 @@
 
 use crate::tensor::zero_able::*;
 use std::ops::{Add, Mul, RangeInclusive}; // range inclusive, is  the rust 1..=2, so a range that is also inclusive
-use std::ops::{Index, IndexMut}; // getting these from std makes it so we should be able to say Tensor[index] = ...
+use std::ops::{Index, IndexMut};
+use crate::tensor::sqrt::Sqrt;
+
+// getting these from std makes it so we should be able to say Tensor[index] = ...
 #[derive(Debug, Clone, PartialEq)]
 struct TensorShape {
     shape : Vec<usize>, // defines shape of vector, matrix or tensor, i.e. [3] a vector with 3, [2,3] a 2x3 matrix
@@ -674,7 +677,9 @@ where
         assert_eq!(self.shape.shape.len(), 2);
         assert_eq!(self.shape.shape.len(), other.shape.shape.len());
         assert_eq!(self.shape.shape[0], other.shape.shape[1]);
-        
+        assert_eq!(self.shape.shape[0], 1);
+        assert_eq!(self.shape.shape[1], other.shape.shape[0]);
+
         let value = self.matrix_mul(other);
         Tensor {
             shape: TensorShape::new(vec![]), // it is supposed to have 0 dimensions
@@ -682,6 +687,28 @@ where
         }
     }
 }
+impl<T> Tensor<T>
+where
+    T: Clone + Zeroable + std::fmt::Display + Sqrt,
+    for<'a> &'a T: Mul<&'a T, Output = T>, for<'a> &'a T: Add<&'a T, Output = T> {
+
+    pub fn vector_norm(&self) -> Tensor<T> {
+        let axis = match self.shape.shape[..] {
+            [1, _] => 1,
+            [_, 1] => 0,
+            _ => panic!("illegal tensor shape {:?}", self.shape.shape),
+        };
+        let value = self.map(|a| a * a)
+            .reduce(axis, |a, b| a + b)
+            .map(|a| a.sqrt());
+
+        Tensor {
+            shape: TensorShape::new(vec![]), // it is supposed to have 0 dimensions
+            storage: TensorStorage { data: vec![value.storage.index(0).clone()] },
+        }
+    }
+}
+
 impl<T> Tensor<T> where T: Clone + Zeroable + std::fmt::Display {
     pub fn transpose(&self) -> Tensor<T> {
         self.permute(&[1, 0])
