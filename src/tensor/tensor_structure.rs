@@ -541,7 +541,7 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
     }
     pub fn tensor_vector(value: Vec<T>) -> Self {
         Tensor {
-            shape: TensorShape::new(vec![value.len()]),
+            shape: TensorShape::new(vec![1, value.len()]),
             storage: TensorStorage { data: value },
         }
     }
@@ -586,6 +586,18 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
                 tensor.storage.index(0).to_string()
             },
             [n] => {
+                let mut stringer: String = tensor.storage.data.iter().map(|x| format!(", {x}")).collect();
+                stringer.push_str("]");
+                stringer.replace_range(0..2, "["); // maybe there is a better way to do this
+                stringer
+            },
+            [1, n] => {
+                let mut stringer: String = tensor.storage.data.iter().map(|x| format!(", {x}")).collect();
+                stringer.push_str("]");
+                stringer.replace_range(0..2, "["); // maybe there is a better way to do this
+                stringer
+            },
+            [n, 1] => {
                 let mut stringer: String = tensor.storage.data.iter().map(|x| format!(", {x}")).collect();
                 stringer.push_str("]");
                 stringer.replace_range(0..2, "["); // maybe there is a better way to do this
