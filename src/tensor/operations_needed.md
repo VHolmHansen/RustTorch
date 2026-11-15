@@ -1,5 +1,4 @@
 Operations needed:
-- Eucledian norm
 - Eucledian distance
 - Addition, subtraction of vectors and matrix
 - Addition, subtraction with scalars
@@ -27,3 +26,4 @@ Operations implemented:
 - Transpose 
 - Inner product 
 - Outer product (implemented implicit by matrix_mul)
+- Eucledian norm

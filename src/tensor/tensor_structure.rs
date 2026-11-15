@@ -406,7 +406,7 @@ impl<T: Zeroable + Clone> TensorStorage<T> {
     }
     fn slice_get(&self, dim: usize, shape: TensorShape, range : RangeInclusive<usize>) -> TensorStorage<T> {
         let current_dat = match dim {
-            0 => self.data.clone()[*range.start()..shape.shape[1]].to_vec(),
+            0 => self.data.clone()[(*range.start()*shape.shape[1])..((*range.start()+1)*shape.shape[1])].to_vec(),
             1 => self.data.clone()[*range.start()*dim..shape.shape[0]].to_vec(), // sure this doesnt work yet
             _ => panic!("illegal dimension index"),
         };
