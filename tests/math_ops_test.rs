@@ -69,4 +69,74 @@ mod math_ops_test {
         let stringer = Tensor::tensor_to_string(norm);
         assert_eq!(stringer, "5".to_string());
     }
+
+    #[test]
+    fn test_matrix_add(){
+        let a: Vec<Vec<f64>> = vec![
+                                     vec![1.0, 1.0],
+                                     vec![1.0,  1.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let sum = A.matrix_add(&A);
+        let stringer = Tensor::tensor_to_string(sum);
+        assert_eq!(stringer, "[[2,2],[2,2]]".to_string());
+    }
+    #[test]
+    fn test_matrix_add2(){
+        let a: Vec<Vec<f64>> = vec![
+                                     vec![0.5, 1.0],
+                                     vec![1.0, 1.5],
+        ];
+        let b: Vec<Vec<f64>> = vec![
+            vec![0.5, 1.0],
+            vec![1.0,  1.5],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let sum = A.matrix_add(&Tensor::tensor_matrix(b));
+        let stringer = Tensor::tensor_to_string(sum);
+        assert_eq!(stringer, "[[1,2],[2,3]]".to_string());
+    }
+    #[test]
+    fn test_matrix_sub(){
+        let a: Vec<Vec<f64>> = vec![
+                                     vec![0.5, 1.0],
+                                     vec![1.0, 1.5],
+        ];
+        let b: Vec<Vec<f64>> = vec![
+            vec![0.5, 1.0],
+            vec![1.0,  1.5],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let sum = A.matrix_sub(&Tensor::tensor_matrix(b));
+        let stringer = Tensor::tensor_to_string(sum);
+        assert_eq!(stringer, "[[0,0],[0,0]]".to_string());
+    }
+    #[test]
+    fn test_matrix_sub2(){
+        let a: Vec<Vec<f64>> = vec![
+                                     vec![1.5, 3.0],
+                                     vec![1.5, 2.5],
+        ];
+        let b: Vec<Vec<f64>> = vec![
+            vec![0.5, 1.0],
+            vec![1.0,  1.5],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let sum = A.matrix_sub(&Tensor::tensor_matrix(b));
+        let stringer = Tensor::tensor_to_string(sum);
+        assert_eq!(stringer, "[[1,2],[0.5,1]]".to_string());
+    }
+
+    #[test]
+    fn test_get_row(){
+        let a: Vec<Vec<f64>> = vec![
+                                     vec![1.0, 2.0],
+                                     vec![3.0, 4.0],
+                                     vec![5.0, 6.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let row = A.get_row_in_matrix(1);
+        let stringer = Tensor::tensor_to_string(row);
+        println!("{}", stringer)
+    }
 }

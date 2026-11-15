@@ -3,7 +3,7 @@
 // https://huggingface.co/blog/KeighBee/tensors-from-scratch-in-rust-p3
 
 use crate::tensor::zero_able::*;
-use std::ops::{Add, Mul, RangeInclusive}; // range inclusive, is  the rust 1..=2, so a range that is also inclusive
+use std::ops::{Add, Mul, RangeInclusive, Sub}; // range inclusive, is  the rust 1..=2, so a range that is also inclusive
 use std::ops::{Index, IndexMut};
 use crate::tensor::sqrt::Sqrt;
 
@@ -217,7 +217,7 @@ impl TensorShape {
         let mut output_shape = Vec::new();
 
         // Process LHS dimensions in order
-        for (self_dim, &self_size) in self.shape.iter().enumerate() {
+        for (self_dim, &self_size) in self.shape.iter().enumerate() { // self_dim is index in the vec, where self_size is the actual value
             if let Some(&other_dim) = dim_correspondence.get(&self_dim) {
                 let other_size = other.shape[other_dim];
 
@@ -404,6 +404,17 @@ impl<T: Zeroable + Clone> TensorStorage<T> {
 
         result
     }
+    fn slice_get(&self, dim: usize, shape: TensorShape, range : RangeInclusive<usize>) -> TensorStorage<T> {
+        let current_dat = match dim {
+            0 => self.data.clone()[*range.start()..shape.shape[1]].to_vec(),
+            1 => self.data.clone()[*range.start()*dim..shape.shape[0]].to_vec(), // sure this doesnt work yet
+            _ => panic!("illegal dimension index"),
+        };
+
+        TensorStorage {
+            data: current_dat,
+        }
+    }
 }
 
 impl<T : Zeroable + Clone> Tensor<T> {
@@ -530,6 +541,13 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
             storage: self.storage.clone(),
         }
     }
+    fn slice_get(&self, dim: usize, range: RangeInclusive<usize>) -> Tensor<T>  {// only for getting rows and columns
+        Tensor {
+            shape: self.shape.slice(dim, range.clone()),
+            storage: self.storage.slice_get(dim, self.shape.clone(), range),
+        }
+    }
+
     fn skip(&self, dim: usize, step: usize) -> Self {
         Tensor {
             shape: self.shape.skip(dim, step),
@@ -662,7 +680,7 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
 impl<T> Tensor<T>
 where
     T: Clone + Zeroable + std::fmt::Display,
-    for<'a> &'a T: Mul<&'a T, Output = T>, for<'a> &'a T: Add<&'a T, Output = T> { // this tells us that the primitive types that can do the matrix mul, it says that for any lifetime 'a, a reference &'a T can be multiplied by another reference and the output will be a T that the mul operation can control
+    for<'a> &'a T: Mul<&'a T, Output = T>, for<'a> &'a T: Add<&'a T, Output = T>, for<'a> &'a T: Sub<&'a T, Output = T> { // this tells us that the primitive types that can do the matrix mul, it says that for any lifetime 'a, a reference &'a T can be multiplied by another reference and the output will be a T that the mul operation can control
     pub fn matrix_mul(&self, other: &Tensor<T>) -> Tensor<T> {
         assert_eq!(self.shape.shape.len(), 2);
         assert_eq!(self.shape.shape.len(), other.shape.shape.len());
@@ -685,6 +703,28 @@ where
             shape: TensorShape::new(vec![]), // it is supposed to have 0 dimensions
             storage: TensorStorage { data: vec![value.storage.index(0).clone()] },
         }
+    }
+
+    pub fn matrix_add(&self, other: &Tensor<T>) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        assert_eq!(self.shape.shape.len(), other.shape.shape.len());
+        assert_eq!(self.shape.shape[1], other.shape.shape[0]); // sanity check for them both being matrices, and that column match row
+        assert_eq!(self.shape.shape[0], other.shape.shape[1]);
+
+        self.broadcast_op(other, &[(0,0), (1,1)], |a,b| a + b)
+    }
+
+    pub fn matrix_sub(&self, other: &Tensor<T>) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        assert_eq!(self.shape.shape.len(), other.shape.shape.len());
+        assert_eq!(self.shape.shape[1], other.shape.shape[0]); // sanity check for them both being matrices, and that column match row
+        assert_eq!(self.shape.shape[0], other.shape.shape[1]);
+
+        self.broadcast_op(other, &[(0,0), (1,1)], |a,b| a - b)
+    }
+    pub fn get_row_in_matrix(&self, index : usize) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        self.slice_get(0, index..=index) // slice doesnt update the storage
     }
 }
 impl<T> Tensor<T>
