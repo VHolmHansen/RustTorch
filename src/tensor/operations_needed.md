@@ -1,7 +1,8 @@
 Operations needed:
 - Eucledian distance
-- Addition, subtraction of vectors and matrix
+- Addition, subtraction of vectors from matrices
 - Addition, subtraction with scalars
+- Cholesky decompression
 - LU
 - QR
 - Eigenvalues and eigen vectors
@@ -20,6 +21,7 @@ Operations needed:
   - GeLU
   - Exponential
 - General map function
+- Check positive definite
 
 Operations implemented:
 - Matrix mult
@@ -27,3 +29,4 @@ Operations implemented:
 - Inner product 
 - Outer product (implemented implicit by matrix_mul)
 - Eucledian norm
+- Addition and subtraction with matrix
