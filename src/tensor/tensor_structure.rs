@@ -404,7 +404,7 @@ impl<T: Zeroable + Clone> TensorStorage<T> {
 
         result
     }
-    fn slice_get(&self, dim: usize, shape: TensorShape, range : RangeInclusive<usize>) -> TensorStorage<T> {
+    fn slice_mut(&self, dim: usize, shape: TensorShape, range : RangeInclusive<usize>) -> TensorStorage<T> {
         let current_dat = match dim {
             0 => self.data.clone()[(*range.start()*shape.shape[1])..((*range.start()+1)*shape.shape[1])].to_vec(),
             1 => self.data.clone()[*range.start()*dim..shape.shape[0]].to_vec(), // sure this doesnt work yet
@@ -541,10 +541,10 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
             storage: self.storage.clone(),
         }
     }
-    fn slice_get(&self, dim: usize, range: RangeInclusive<usize>) -> Tensor<T>  {// only for getting rows and columns
+    fn slice_mut(&self, dim: usize, range: RangeInclusive<usize>) -> Tensor<T>  {// only for getting rows and columns
         Tensor {
             shape: self.shape.slice(dim, range.clone()),
-            storage: self.storage.slice_get(dim, self.shape.clone(), range),
+            storage: self.storage.slice_mut(dim, self.shape.clone(), range),
         }
     }
 
@@ -724,7 +724,7 @@ where
     }
     pub fn get_row_in_matrix(&self, index : usize) -> Tensor<T> {
         assert_eq!(self.shape.shape.len(), 2);
-        self.slice_get(0, index..=index) // slice doesnt update the storage
+        self.slice_mut(0, index..=index) // slice doesnt update the storage
     }
 }
 impl<T> Tensor<T>

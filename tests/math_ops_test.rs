@@ -137,6 +137,14 @@ mod math_ops_test {
         let A = Tensor::tensor_matrix(a);
         let row = A.get_row_in_matrix(1);
         let stringer = Tensor::tensor_to_string(row);
-        println!("{}", stringer)
+        assert_eq!(stringer, String::from("[3, 4]"));
+
+        let row = A.get_row_in_matrix(0);
+        let stringer = Tensor::tensor_to_string(row);
+        assert_eq!(stringer, String::from("[1, 2]"));
+
+        let row = A.get_row_in_matrix(2);
+        let stringer = Tensor::tensor_to_string(row);
+        assert_eq!(stringer, String::from("[5, 6]"));
     }
 }
