@@ -158,14 +158,14 @@ mod math_ops_test {
         let A = Tensor::tensor_matrix(a);
         let col = A.get_column_in_matrix(0);
         let stringer = Tensor::tensor_to_string(col);
-        assert_eq!(stringer, String::from("[1, 4, 7]"));
+        assert_eq!(stringer, String::from("[1,\n4,\n7]"));
 
         let col = A.get_column_in_matrix(1);
         let stringer = Tensor::tensor_to_string(col);
-        assert_eq!(stringer, String::from("[2, 5, 8]"));
+        assert_eq!(stringer, String::from("[2,\n5,\n8]"));
 
         let col = A.get_column_in_matrix(2);
         let stringer = Tensor::tensor_to_string(col);
-        assert_eq!(stringer, String::from("[3, 6, 9]"));
+        assert_eq!(stringer, String::from("[3,\n6,\n9]"));
     }
 }

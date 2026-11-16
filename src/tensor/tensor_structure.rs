@@ -619,10 +619,27 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
                 stringer
             },
             [n, 1] => {
+                let mut stringer : String = String::from("[");
+                for i in 0..n {
+                    let index = &[0, i];
+                    let current_val = tensor.index(index).clone();
+                    stringer.push_str(&*current_val.to_string());
+                    if i != n-1 {
+                        stringer.push_str(",");
+                        stringer.push_str("\n");
+
+                    }
+
+
+                }
+                stringer.push_str("]");
+                stringer
+                /*
                 let mut stringer: String = tensor.storage.data.iter().map(|x| format!(", {x}")).collect();
                 stringer.push_str("]");
                 stringer.replace_range(0..2, "["); // maybe there is a better way to do this
                 stringer
+                 */
             },
             [n1, n2] => {
                 let mut stringer : String = String::from("[");
