@@ -147,4 +147,25 @@ mod math_ops_test {
         let stringer = Tensor::tensor_to_string(row);
         assert_eq!(stringer, String::from("[5, 6]"));
     }
+
+    #[test]
+    fn test_get_col(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0, 3.0],
+            vec![4.0, 5.0, 6.0],
+            vec![7.0, 8.0, 9.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let col = A.get_column_in_matrix(0);
+        let stringer = Tensor::tensor_to_string(col);
+        assert_eq!(stringer, String::from("[1, 4, 7]"));
+
+        let col = A.get_column_in_matrix(1);
+        let stringer = Tensor::tensor_to_string(col);
+        assert_eq!(stringer, String::from("[2, 5, 8]"));
+
+        let col = A.get_column_in_matrix(2);
+        let stringer = Tensor::tensor_to_string(col);
+        assert_eq!(stringer, String::from("[3, 6, 9]"));
+    }
 }

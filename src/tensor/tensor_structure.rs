@@ -407,7 +407,7 @@ impl<T: Zeroable + Clone> TensorStorage<T> {
     fn slice_mut(&self, dim: usize, shape: TensorShape, range : RangeInclusive<usize>) -> TensorStorage<T> {
         let current_dat = match dim {
             0 => self.data.clone()[(*range.start()*shape.shape[1])..((*range.start()+1)*shape.shape[1])].to_vec(),
-            1 => self.data.clone()[*range.start()*dim..shape.shape[0]].to_vec(), // sure this doesnt work yet
+            1 => self.data[*range.start()..].iter().step_by(shape.shape[1]).cloned().collect(),
             _ => panic!("illegal dimension index"),
         };
 
@@ -725,6 +725,10 @@ where
     pub fn get_row_in_matrix(&self, index : usize) -> Tensor<T> {
         assert_eq!(self.shape.shape.len(), 2);
         self.slice_mut(0, index..=index) // slice doesnt update the storage
+    }
+    pub fn get_column_in_matrix(&self, index : usize) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        self.slice_mut(1, index..=index)
     }
 }
 impl<T> Tensor<T>
