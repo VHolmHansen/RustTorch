@@ -739,14 +739,6 @@ where
 
         self.broadcast_op(other, &[(0,0), (1,1)], |a,b| a - b)
     }
-    pub fn get_row_in_matrix(&self, index : usize) -> Tensor<T> {
-        assert_eq!(self.shape.shape.len(), 2);
-        self.slice_mut(0, index..=index) // slice doesnt update the storage
-    }
-    pub fn get_column_in_matrix(&self, index : usize) -> Tensor<T> {
-        assert_eq!(self.shape.shape.len(), 2);
-        self.slice_mut(1, index..=index)
-    }
 }
 impl<T> Tensor<T>
 where
@@ -773,5 +765,13 @@ where
 impl<T> Tensor<T> where T: Clone + Zeroable + std::fmt::Display {
     pub fn transpose(&self) -> Tensor<T> {
         self.permute(&[1, 0])
+    }
+    pub fn get_row_in_matrix(&self, index : usize) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        self.slice_mut(0, index..=index) // slice doesnt update the storage
+    }
+    pub fn get_column_in_matrix(&self, index : usize) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        self.slice_mut(1, index..=index)
     }
 }

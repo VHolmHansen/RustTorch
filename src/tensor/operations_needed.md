@@ -30,3 +30,4 @@ Operations implemented:
 - Outer product (implemented implicit by matrix_mul)
 - Eucledian norm
 - Addition and subtraction with matrix
+- Column and row access
