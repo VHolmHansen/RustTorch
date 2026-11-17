@@ -510,7 +510,7 @@ impl<T : Zeroable> IndexMut<&[usize]> for Tensor<T> { // also impl for the mutab
     }
 }
 
-impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
+impl<T: Clone + Zeroable> Tensor<T> {
     fn permute(&self, permuted_indices: &[usize]) -> Self { // when calling permute we simply need to permute the shape
         Tensor {
             shape: self.shape.permute(permuted_indices),
@@ -597,7 +597,8 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
             storage: TensorStorage { data },
         }
     }
-
+}
+impl<T> Tensor<T> where T: Clone + Zeroable + std::fmt::Display {
     pub fn tensor_to_string(tensor: Tensor<T>) -> std::string::String {
         match tensor.shape.shape[..] {
             [] => {
@@ -693,7 +694,7 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
 // for implementations
 impl<T> Tensor<T>
 where
-    T: Clone + Zeroable + std::fmt::Display,
+    T: Clone + Zeroable,
     for<'a> &'a T: Mul<&'a T, Output = T>, for<'a> &'a T: Add<&'a T, Output = T>, for<'a> &'a T: Sub<&'a T, Output = T> { // this tells us that the primitive types that can do the matrix mul, it says that for any lifetime 'a, a reference &'a T can be multiplied by another reference and the output will be a T that the mul operation can control
     pub fn matrix_mul(&self, other: &Tensor<T>) -> Tensor<T> {
         assert_eq!(self.shape.shape.len(), 2);
@@ -744,7 +745,7 @@ where
 
         self.broadcast_op(other, &[(0,0), (1,1)], |a,b| a * b)
     }
-    
+
     pub fn subtract_row_vector_from_matrix(mut self, other : &Tensor<T>, index : usize) -> Tensor<T> {
         assert_eq!(self.shape.shape.len(), 2); // sanity check for having a matrix
         assert_eq!(self.shape.shape[1], other.shape.shape[1]); // need them to have the same length of a row (same amount of columns)
@@ -771,7 +772,7 @@ where
         assert_eq!(self.shape.shape[0], other.shape.shape[0]); // need them to have the same length of a column (same amount of rows)
         assert_eq!(other.shape.shape.len(), 2); // need the other to be a vector 1,n
         assert_eq!(other.shape.shape[1], 1);
-        
+
         let vector_self = self.get_column_in_matrix(index);
         let vector_to_overide = vector_self.matrix_sub(other);
         self.override_column_in_matrix(&vector_to_overide, index)
@@ -789,7 +790,7 @@ where
 }
 impl<T> Tensor<T>
 where
-    T: Clone + Zeroable + std::fmt::Display + Sqrt,
+    T: Clone + Zeroable + Sqrt,
     for<'a> &'a T: Mul<&'a T, Output = T>, for<'a> &'a T: Add<&'a T, Output = T> {
 
     pub fn vector_norm(&self) -> Tensor<T> {
@@ -809,7 +810,7 @@ where
     }
 }
 
-impl<T> Tensor<T> where T: Clone + Zeroable + std::fmt::Display {
+impl<T> Tensor<T> where T: Clone + Zeroable {
     pub fn transpose(&self) -> Tensor<T> {
         self.permute(&[1, 0])
     }
