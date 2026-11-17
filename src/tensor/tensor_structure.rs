@@ -736,6 +736,15 @@ where
 
         self.broadcast_op(other, &[(0,0), (1,1)], |a,b| a - b)
     }
+    pub fn matrix_element_wise_mult(&self, other: &Tensor<T>) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        assert_eq!(self.shape.shape.len(), other.shape.shape.len());
+        assert_eq!(self.shape.shape[1], other.shape.shape[1]); // sanity check for them both being matrices, and that column match row
+        assert_eq!(self.shape.shape[0], other.shape.shape[0]);
+
+        self.broadcast_op(other, &[(0,0), (1,1)], |a,b| a * b)
+    }
+    
     pub fn subtract_row_vector_from_matrix(mut self, other : &Tensor<T>, index : usize) -> Tensor<T> {
         assert_eq!(self.shape.shape.len(), 2); // sanity check for having a matrix
         assert_eq!(self.shape.shape[1], other.shape.shape[1]); // need them to have the same length of a row (same amount of columns)
