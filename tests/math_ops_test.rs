@@ -168,4 +168,30 @@ mod math_ops_test {
         let stringer = Tensor::tensor_to_string(col);
         assert_eq!(stringer, String::from("[3,\n6,\n9]"));
     }
+
+    #[test]
+    fn test_override_row(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0, 3.0],
+            vec![4.0, 5.0, 6.0],
+            vec![7.0, 8.0, 9.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let row: Vec<f64> = vec![10.0, 11.0, 12.0];
+        let Row = Tensor::tensor_vector(row);
+
+        let res = A.override_row_in_matrix(&Row, 0);
+
+        let row: Vec<f64> = vec![13.0, 14.0, 15.0];
+        let Row = Tensor::tensor_vector(row);
+        let res = res.override_row_in_matrix(&Row, 1);
+
+        let row: Vec<f64> = vec![16.0, 17.0, 18.0];
+        let Row = Tensor::tensor_vector(row);
+        let res = res.override_row_in_matrix(&Row, 2);
+
+        let stringer = Tensor::tensor_to_string(res);
+
+        assert_eq!("[[10,11,12],[13,14,15],[16,17,18]]".to_string(), stringer);
+    }
 }

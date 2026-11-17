@@ -12,7 +12,6 @@ use crate::tensor::sqrt::Sqrt;
 struct TensorShape {
     shape : Vec<usize>, // defines shape of vector, matrix or tensor, i.e. [3] a vector with 3, [2,3] a 2x3 matrix
     strides : Vec<usize>, // an upgraded version with strides precomputed
-    linear_offset: usize, // this is used for slicing
 }
 
 impl TensorShape {
@@ -21,7 +20,7 @@ impl TensorShape {
         for i in (0..shape.len().saturating_sub(1)).rev() {
             strides[i] = strides[i + 1] * shape[i + 1]; // precomputation of the strides
         }
-        TensorShape { shape, strides , linear_offset: 0}
+        TensorShape { shape, strides}
     }
     fn size(&self) -> usize {
             self.shape.iter().product()
@@ -56,7 +55,7 @@ impl TensorShape {
     fn permute(&self, permuted_indices: &[usize]) -> Self { // permute operation for tensorshape
         let shape = permuted_indices.iter().map(|&i| self.shape[i]).collect();
         let strides = permuted_indices.iter().map(|&i| self.strides[i]).collect();
-        Self { shape, strides , linear_offset: self.linear_offset }
+        Self { shape, strides }
     }
     fn merge(&self, dim_range: RangeInclusive<usize>) -> Self {
         let (start, end) = (*dim_range.start(), *dim_range.end());
@@ -83,7 +82,6 @@ impl TensorShape {
         Self {
             shape: new_shape,
             strides: new_strides,
-            linear_offset: self.linear_offset
         }
     }
     fn split(&self, dim: usize, shape: &[usize]) -> Self {
@@ -152,7 +150,6 @@ impl TensorShape {
         Self {
             shape: new_shape,
             strides: new_strides,
-            linear_offset: self.linear_offset
         }
     }
     fn slice(&self, dim: usize, range: RangeInclusive<usize>) -> Self {
@@ -170,12 +167,10 @@ impl TensorShape {
         let mut new_shape = self.shape.clone();
         new_shape[dim] = end - start + 1; // inclusive range
 
-        let additional_offset = start * self.strides[dim];
 
         Self {
             shape: new_shape,
             strides: self.strides.clone(),
-            linear_offset: self.linear_offset + additional_offset,
         }
     }
     fn skip(&self, dim: usize, step: usize) -> Self {
@@ -193,7 +188,6 @@ impl TensorShape {
         Self {
             shape: new_shape,
             strides: new_strides,
-            linear_offset: self.linear_offset,
         }
     }
     fn broadcast_shape(
@@ -542,8 +536,11 @@ impl<T: Clone + Zeroable + std::fmt::Display> Tensor<T> {
         }
     }
     fn slice_mut(&self, dim: usize, range: RangeInclusive<usize>) -> Tensor<T>  {// only for getting rows and columns
+        let mut new_shape = self.shape.shape.clone();
+        new_shape[dim] = 1;
+
         Tensor {
-            shape: self.shape.slice(dim, range.clone()),
+            shape: TensorShape::new(new_shape),
             storage: self.storage.slice_mut(dim, self.shape.clone(), range),
         }
     }
@@ -773,5 +770,38 @@ impl<T> Tensor<T> where T: Clone + Zeroable + std::fmt::Display {
     pub fn get_column_in_matrix(&self, index : usize) -> Tensor<T> {
         assert_eq!(self.shape.shape.len(), 2);
         self.slice_mut(1, index..=index)
+    }
+
+    pub fn override_row_in_matrix(mut self, other : &Tensor<T>, index : usize) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2); // sanity check for having a matrix
+        assert_eq!(self.shape.shape[1], other.shape.shape[1]); // need them to have the same length of a row (same amount of columns)
+        assert_eq!(other.shape.shape.len(), 2); // need the other to be a vector n,1
+        assert_eq!(other.shape.shape[0], 1);
+
+
+        let n = self.shape.shape[1];
+        let start = index * n;
+        self.storage.data[start..start + n].clone_from_slice(&other.storage.data[..n]);
+        self
+    }
+    pub fn override_column_in_matrix(&self, other : &Tensor<T>, index : usize) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2); // sanity check for having a matrix
+        assert_eq!(self.shape.shape[0], other.shape.shape[0]); // need them to have the same length of a column (same amount of rows)
+        assert_eq!(other.shape.shape.len(), 2); // need the other to be a vector 1,n
+        assert_eq!(other.shape.shape[1], 1);
+
+        let shape = &self.shape.shape;
+
+        let range_in_self = index..(shape[0]*shape[1]+index);
+        let range_in_other = 0..other.shape.shape[0];
+
+        let mut new_data: Vec<T> = self.storage.data.clone();
+        new_data[range_in_self].clone_from_slice(&other.storage.data[range_in_other]);
+
+        Tensor {
+            shape: TensorShape::new(shape.clone()),
+            storage: TensorStorage { data: new_data },
+        }
+
     }
 }
