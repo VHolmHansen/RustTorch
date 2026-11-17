@@ -1,13 +1,11 @@
 Operations needed:
 - Eucledian distance
-- Addition, subtraction of vectors from matrices
 - Addition, subtraction with scalars
 - Cholesky decompression
 - LU
 - QR
 - Eigenvalues and eigen vectors
 - SVD
-- Row and column operations
 - Inverse
 - Determinant
 - Finding Rank
@@ -31,3 +29,6 @@ Operations implemented:
 - Eucledian norm
 - Addition and subtraction with matrix
 - Column and row access
+- Addition, subtraction of vectors from matrices
+- Column and row overrides in a Matrix based on vector
+- Element-wise multiplication
