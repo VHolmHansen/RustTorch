@@ -722,8 +722,8 @@ where
     pub fn matrix_add(&self, other: &Tensor<T>) -> Tensor<T> {
         assert_eq!(self.shape.shape.len(), 2);
         assert_eq!(self.shape.shape.len(), other.shape.shape.len());
-        assert_eq!(self.shape.shape[1], other.shape.shape[0]); // sanity check for them both being matrices, and that column match row
-        assert_eq!(self.shape.shape[0], other.shape.shape[1]);
+        assert_eq!(self.shape.shape[1], other.shape.shape[1]); // sanity check for them both being matrices, and that column match row
+        assert_eq!(self.shape.shape[0], other.shape.shape[0]);
 
         self.broadcast_op(other, &[(0,0), (1,1)], |a,b| a + b)
     }
@@ -731,10 +731,31 @@ where
     pub fn matrix_sub(&self, other: &Tensor<T>) -> Tensor<T> {
         assert_eq!(self.shape.shape.len(), 2);
         assert_eq!(self.shape.shape.len(), other.shape.shape.len());
-        assert_eq!(self.shape.shape[1], other.shape.shape[0]); // sanity check for them both being matrices, and that column match row
-        assert_eq!(self.shape.shape[0], other.shape.shape[1]);
+        assert_eq!(self.shape.shape[1], other.shape.shape[1]); // sanity check for them both being matrices, and that column match row
+        assert_eq!(self.shape.shape[0], other.shape.shape[0]);
 
         self.broadcast_op(other, &[(0,0), (1,1)], |a,b| a - b)
+    }
+    pub fn subtract_row_vector_from_matrix(mut self, other : &Tensor<T>, index : usize) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2); // sanity check for having a matrix
+        assert_eq!(self.shape.shape[1], other.shape.shape[1]); // need them to have the same length of a row (same amount of columns)
+        assert_eq!(other.shape.shape.len(), 2); // need the other to be a vector n,1
+        assert_eq!(other.shape.shape[0], 1);
+
+        let vector_self = self.get_row_in_matrix(index);
+        let vector_to_overide = vector_self.matrix_sub(other);
+        self.override_row_in_matrix(&vector_to_overide, index)
+    }
+
+    pub fn add_row_vector_from_matrix(mut self, other : &Tensor<T>, index : usize) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2); // sanity check for having a matrix
+        assert_eq!(self.shape.shape[1], other.shape.shape[1]); // need them to have the same length of a row (same amount of columns)
+        assert_eq!(other.shape.shape.len(), 2); // need the other to be a vector n,1
+        assert_eq!(other.shape.shape[0], 1);
+
+        let vector_self = self.get_row_in_matrix(index);
+        let vector_to_overide = vector_self.matrix_add(other);
+        self.override_row_in_matrix(&vector_to_overide, index)
     }
 }
 impl<T> Tensor<T>
@@ -784,7 +805,7 @@ impl<T> Tensor<T> where T: Clone + Zeroable + std::fmt::Display {
         self.storage.data[start..start + n].clone_from_slice(&other.storage.data[..n]);
         self
     }
-    pub fn override_column_in_matrix(&self, other : &Tensor<T>, index : usize) -> Tensor<T> {
+    pub fn override_column_in_matrix(mut self, other : &Tensor<T>, index : usize) -> Tensor<T> {
         assert_eq!(self.shape.shape.len(), 2); // sanity check for having a matrix
         assert_eq!(self.shape.shape[0], other.shape.shape[0]); // need them to have the same length of a column (same amount of rows)
         assert_eq!(other.shape.shape.len(), 2); // need the other to be a vector 1,n
@@ -792,16 +813,11 @@ impl<T> Tensor<T> where T: Clone + Zeroable + std::fmt::Display {
 
         let shape = &self.shape.shape;
 
-        let range_in_self = index..(shape[0]*shape[1]+index);
-        let range_in_other = 0..other.shape.shape[0];
-
-        let mut new_data: Vec<T> = self.storage.data.clone();
-        new_data[range_in_self].clone_from_slice(&other.storage.data[range_in_other]);
-
-        Tensor {
-            shape: TensorShape::new(shape.clone()),
-            storage: TensorStorage { data: new_data },
+        let mut j = 0usize;
+        for i in (index..(shape[0]*shape[1]+index)).step_by(shape[1]) {
+            self.storage.data[i].clone_from(&other.storage.data[j]);
+            j += 1;
         }
-
+        self
     }
 }
