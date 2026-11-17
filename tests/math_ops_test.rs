@@ -267,4 +267,51 @@ mod math_ops_test {
         let stringer = Tensor::tensor_to_string(res);
         assert_eq!("[[0,0,0],[0,0,0],[0,0,0]]".to_string(), stringer)
     }
+    #[test]
+    fn test_sub_vec_from_matrix_col(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0, 3.0],
+            vec![4.0, 5.0, 6.0],
+            vec![7.0, 8.0, 9.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let v = vec![1.0, 2.0, 3.0];
+        let V = Tensor::tensor_vector(v).transpose();
+        let res = A.subtract_column_vector_from_matrix(&V, 0);
+
+        let v = vec![4.0, 5.0, 6.0];
+        let V = Tensor::tensor_vector(v).transpose();
+        let res = res.subtract_column_vector_from_matrix(&V, 1);
+
+        let v = vec![7.0, 8.0, 9.0];
+        let V = Tensor::tensor_vector(v).transpose();
+        let res = res.subtract_column_vector_from_matrix(&V, 2);
+
+        let stringer = Tensor::tensor_to_string(res);
+        assert_eq!("[[0,-2,-4],[2,0,-2],[4,2,0]]".to_string(), stringer)
+    }
+
+    #[test]
+    fn test_add_vec_from_matrix_col(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0, 3.0],
+            vec![4.0, 5.0, 6.0],
+            vec![7.0, 8.0, 9.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let v = vec![1.0, 2.0, 3.0];
+        let V = Tensor::tensor_vector(v).transpose();
+        let res = A.add_column_vector_from_matrix(&V, 0);
+
+        let v = vec![4.0, 5.0, 6.0];
+        let V = Tensor::tensor_vector(v).transpose();
+        let res = res.add_column_vector_from_matrix(&V, 1);
+
+        let v = vec![7.0, 8.0, 9.0];
+        let V = Tensor::tensor_vector(v).transpose();
+        let res = res.add_column_vector_from_matrix(&V, 2);
+
+        let stringer = Tensor::tensor_to_string(res);
+        assert_eq!("[[2,6,10],[6,10,14],[10,14,18]]".to_string(), stringer)
+    }
 }

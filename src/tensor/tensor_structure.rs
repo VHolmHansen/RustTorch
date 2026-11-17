@@ -757,6 +757,26 @@ where
         let vector_to_overide = vector_self.matrix_add(other);
         self.override_row_in_matrix(&vector_to_overide, index)
     }
+    pub fn subtract_column_vector_from_matrix(mut self, other : &Tensor<T>, index : usize) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2); // sanity check for having a matrix
+        assert_eq!(self.shape.shape[0], other.shape.shape[0]); // need them to have the same length of a column (same amount of rows)
+        assert_eq!(other.shape.shape.len(), 2); // need the other to be a vector 1,n
+        assert_eq!(other.shape.shape[1], 1);
+        
+        let vector_self = self.get_column_in_matrix(index);
+        let vector_to_overide = vector_self.matrix_sub(other);
+        self.override_column_in_matrix(&vector_to_overide, index)
+    }
+    pub fn add_column_vector_from_matrix(mut self, other : &Tensor<T>, index : usize) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2); // sanity check for having a matrix
+        assert_eq!(self.shape.shape[0], other.shape.shape[0]); // need them to have the same length of a column (same amount of rows)
+        assert_eq!(other.shape.shape.len(), 2); // need the other to be a vector 1,n
+        assert_eq!(other.shape.shape[1], 1);
+
+        let vector_self = self.get_column_in_matrix(index);
+        let vector_to_overide = vector_self.matrix_add(other);
+        self.override_column_in_matrix(&vector_to_overide, index)
+    }
 }
 impl<T> Tensor<T>
 where
