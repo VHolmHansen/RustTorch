@@ -3,7 +3,7 @@
 // https://huggingface.co/blog/KeighBee/tensors-from-scratch-in-rust-p3
 
 use crate::tensor::zero_able::*;
-use std::ops::{Add, Mul, RangeInclusive, Sub}; // range inclusive, is  the rust 1..=2, so a range that is also inclusive
+use std::ops::{Add, Div, Mul, RangeInclusive, Sub}; // range inclusive, is  the rust 1..=2, so a range that is also inclusive
 use std::ops::{Index, IndexMut};
 use crate::tensor::sqrt::Sqrt;
 
@@ -557,7 +557,7 @@ impl<T: Clone + Zeroable> Tensor<T> {
             storage: TensorStorage { data: vec![value] },
         }
     }
-    pub fn tensor_vector(value: Vec<T>) -> Self {
+    pub fn tensor_vector(value: Vec<T>) -> Self { // always a row vector
         Tensor {
             shape: TensorShape::new(vec![1, value.len()]),
             storage: TensorStorage { data: value },
@@ -695,7 +695,140 @@ impl<T> Tensor<T> where T: Clone + Zeroable + std::fmt::Display {
 impl<T> Tensor<T>
 where
     T: Clone + Zeroable,
-    for<'a> &'a T: Mul<&'a T, Output = T>, for<'a> &'a T: Add<&'a T, Output = T>, for<'a> &'a T: Sub<&'a T, Output = T> { // this tells us that the primitive types that can do the matrix mul, it says that for any lifetime 'a, a reference &'a T can be multiplied by another reference and the output will be a T that the mul operation can control
+    for<'a> &'a T: Add<&'a T, Output = T> {
+    pub fn matrix_add(&self, other: &Tensor<T>) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        assert_eq!(self.shape.shape.len(), other.shape.shape.len());
+        assert_eq!(self.shape.shape[1], other.shape.shape[1]); // sanity check for them both being matrices, and that column match row
+        assert_eq!(self.shape.shape[0], other.shape.shape[0]);
+
+        self.broadcast_op(other, &[(0,0), (1,1)], |a,b| a + b)
+    }
+    pub fn add_row_vector_from_matrix(mut self, other : &Tensor<T>, index : usize) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2); // sanity check for having a matrix
+        assert_eq!(self.shape.shape[1], other.shape.shape[1]); // need them to have the same length of a row (same amount of columns)
+        assert_eq!(other.shape.shape.len(), 2); // need the other to be a vector n,1
+        assert_eq!(other.shape.shape[0], 1);
+
+        let vector_self = self.get_row_in_matrix(index);
+        let vector_to_overide = vector_self.matrix_add(other);
+        self.override_row_in_matrix(&vector_to_overide, index)
+    }
+    pub fn add_column_vector_from_matrix(mut self, other : &Tensor<T>, index : usize) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2); // sanity check for having a matrix
+        assert_eq!(self.shape.shape[0], other.shape.shape[0]); // need them to have the same length of a column (same amount of rows)
+        assert_eq!(other.shape.shape.len(), 2); // need the other to be a vector 1,n
+        assert_eq!(other.shape.shape[1], 1);
+
+        let vector_self = self.get_column_in_matrix(index);
+        let vector_to_overide = vector_self.matrix_add(other);
+        self.override_column_in_matrix(&vector_to_overide, index)
+    }
+    pub fn add_scalar_tensor_with_matrix(mut self, other : &Tensor<T>) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        assert_eq!(other.shape.shape, []);
+
+        self.map(|a| a + &other.storage[0])
+    }
+    pub fn add_scalar_with_matrix(mut self, other : T) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        self.map(|a| a + &other)
+    }
+    
+}
+impl<T> Tensor<T>
+where
+    T: Clone + Zeroable,
+    for<'a> &'a T: Sub<&'a T, Output = T> {
+    pub fn matrix_sub(&self, other: &Tensor<T>) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        assert_eq!(self.shape.shape.len(), other.shape.shape.len());
+        assert_eq!(self.shape.shape[1], other.shape.shape[1]); // sanity check for them both being matrices, and that column match row
+        assert_eq!(self.shape.shape[0], other.shape.shape[0]);
+
+        self.broadcast_op(other, &[(0,0), (1,1)], |a,b| a - b)
+    }
+    pub fn subtract_row_vector_from_matrix(mut self, other : &Tensor<T>, index : usize) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2); // sanity check for having a matrix
+        assert_eq!(self.shape.shape[1], other.shape.shape[1]); // need them to have the same length of a row (same amount of columns)
+        assert_eq!(other.shape.shape.len(), 2); // need the other to be a vector n,1
+        assert_eq!(other.shape.shape[0], 1);
+
+        let vector_self = self.get_row_in_matrix(index);
+        let vector_to_overide = vector_self.matrix_sub(other);
+        self.override_row_in_matrix(&vector_to_overide, index)
+    }
+    pub fn subtract_column_vector_from_matrix(mut self, other : &Tensor<T>, index : usize) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2); // sanity check for having a matrix
+        assert_eq!(self.shape.shape[0], other.shape.shape[0]); // need them to have the same length of a column (same amount of rows)
+        assert_eq!(other.shape.shape.len(), 2); // need the other to be a vector 1,n
+        assert_eq!(other.shape.shape[1], 1);
+
+        let vector_self = self.get_column_in_matrix(index);
+        let vector_to_overide = vector_self.matrix_sub(other);
+        self.override_column_in_matrix(&vector_to_overide, index)
+    }
+    pub fn sub_scalar_tensor_with_matrix(mut self, other : &Tensor<T>) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        assert_eq!(other.shape.shape, []);
+
+        self.map(|a| a - &other.storage[0])
+    }
+    pub fn sub_scalar_with_matrix(mut self, other : T) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        self.map(|a| a - &other)
+    }
+}
+impl<T> Tensor<T>
+where
+    T: Clone + Zeroable,
+    for<'a> &'a T: Mul<&'a T, Output = T> {
+    pub fn matrix_element_wise_mult(&self, other: &Tensor<T>) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        assert_eq!(self.shape.shape.len(), other.shape.shape.len());
+        assert_eq!(self.shape.shape[1], other.shape.shape[1]); // sanity check for them both being matrices, and that column match row
+        assert_eq!(self.shape.shape[0], other.shape.shape[0]);
+
+        self.broadcast_op(other, &[(0,0), (1,1)], |a,b| a * b)
+    }
+    pub fn multiply_scalar_tensor_with_matrix(mut self, other : &Tensor<T>) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        assert_eq!(other.shape.shape, []);
+
+        self.map(|a| a * &other.storage[0])
+    }
+    pub fn multiply_scalar_with_matrix(mut self, other : T) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        self.map(|a| a * &other)
+    }
+}
+impl<T> Tensor<T>
+where
+    T: Clone + Zeroable,
+    for<'a> &'a T: Div<&'a T, Output = T> {
+    pub fn matrix_element_wise_division(&self, other: &Tensor<T>) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        assert_eq!(self.shape.shape.len(), other.shape.shape.len());
+        assert_eq!(self.shape.shape[1], other.shape.shape[1]); // sanity check for them both being matrices, and that column match row
+        assert_eq!(self.shape.shape[0], other.shape.shape[0]);
+
+        self.broadcast_op(other, &[(0,0), (1,1)], |a,b| a / b)
+    }
+    pub fn divide_scalar_tensor_with_matrix(mut self, other : &Tensor<T>) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        assert_eq!(other.shape.shape, []);
+
+        self.map(|a| a / &other.storage[0])
+    }
+    pub fn divide_scalar_with_matrix(mut self, other : T) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        self.map(|a| a / &other)
+    }
+}
+impl<T> Tensor<T>
+where
+    T: Clone + Zeroable,
+    for<'a> &'a T: Mul<&'a T, Output = T>, for<'a> &'a T: Add<&'a T, Output = T> { // this tells us that the primitive types that can do the matrix mul, it says that for any lifetime 'a, a reference &'a T can be multiplied by another reference and the output will be a T that the mul operation can control
     pub fn matrix_mul(&self, other: &Tensor<T>) -> Tensor<T> {
         assert_eq!(self.shape.shape.len(), 2);
         assert_eq!(self.shape.shape.len(), other.shape.shape.len());
@@ -719,75 +852,32 @@ where
             storage: TensorStorage { data: vec![value.storage.index(0).clone()] },
         }
     }
-
-    pub fn matrix_add(&self, other: &Tensor<T>) -> Tensor<T> {
+}
+impl<T> Tensor<T>
+where 
+    T: Clone + Zeroable+ Sqrt,
+    for<'a> &'a T: Mul<&'a T, Output = T>, for<'a> &'a T: Add<&'a T, Output = T>, for<'a> &'a T: Sub<&'a T, Output = T>
+{
+    pub fn eucledian_distance_row(&self, other: &Tensor<T>) -> Tensor<T> {
         assert_eq!(self.shape.shape.len(), 2);
         assert_eq!(self.shape.shape.len(), other.shape.shape.len());
-        assert_eq!(self.shape.shape[1], other.shape.shape[1]); // sanity check for them both being matrices, and that column match row
+        assert_eq!(self.shape.shape[0], 1);
         assert_eq!(self.shape.shape[0], other.shape.shape[0]);
+        assert_eq!(self.shape.shape[1], other.shape.shape[1]);
 
-        self.broadcast_op(other, &[(0,0), (1,1)], |a,b| a + b)
+        (self.matrix_sub(other)).vector_norm()
     }
-
-    pub fn matrix_sub(&self, other: &Tensor<T>) -> Tensor<T> {
+    pub fn eucledian_distance_col(&self, other: &Tensor<T>) -> Tensor<T> {
         assert_eq!(self.shape.shape.len(), 2);
         assert_eq!(self.shape.shape.len(), other.shape.shape.len());
-        assert_eq!(self.shape.shape[1], other.shape.shape[1]); // sanity check for them both being matrices, and that column match row
+        assert_eq!(self.shape.shape[1], 1);
         assert_eq!(self.shape.shape[0], other.shape.shape[0]);
+        assert_eq!(self.shape.shape[1], other.shape.shape[1]);
 
-        self.broadcast_op(other, &[(0,0), (1,1)], |a,b| a - b)
-    }
-    pub fn matrix_element_wise_mult(&self, other: &Tensor<T>) -> Tensor<T> {
-        assert_eq!(self.shape.shape.len(), 2);
-        assert_eq!(self.shape.shape.len(), other.shape.shape.len());
-        assert_eq!(self.shape.shape[1], other.shape.shape[1]); // sanity check for them both being matrices, and that column match row
-        assert_eq!(self.shape.shape[0], other.shape.shape[0]);
-
-        self.broadcast_op(other, &[(0,0), (1,1)], |a,b| a * b)
-    }
-
-    pub fn subtract_row_vector_from_matrix(mut self, other : &Tensor<T>, index : usize) -> Tensor<T> {
-        assert_eq!(self.shape.shape.len(), 2); // sanity check for having a matrix
-        assert_eq!(self.shape.shape[1], other.shape.shape[1]); // need them to have the same length of a row (same amount of columns)
-        assert_eq!(other.shape.shape.len(), 2); // need the other to be a vector n,1
-        assert_eq!(other.shape.shape[0], 1);
-
-        let vector_self = self.get_row_in_matrix(index);
-        let vector_to_overide = vector_self.matrix_sub(other);
-        self.override_row_in_matrix(&vector_to_overide, index)
-    }
-
-    pub fn add_row_vector_from_matrix(mut self, other : &Tensor<T>, index : usize) -> Tensor<T> {
-        assert_eq!(self.shape.shape.len(), 2); // sanity check for having a matrix
-        assert_eq!(self.shape.shape[1], other.shape.shape[1]); // need them to have the same length of a row (same amount of columns)
-        assert_eq!(other.shape.shape.len(), 2); // need the other to be a vector n,1
-        assert_eq!(other.shape.shape[0], 1);
-
-        let vector_self = self.get_row_in_matrix(index);
-        let vector_to_overide = vector_self.matrix_add(other);
-        self.override_row_in_matrix(&vector_to_overide, index)
-    }
-    pub fn subtract_column_vector_from_matrix(mut self, other : &Tensor<T>, index : usize) -> Tensor<T> {
-        assert_eq!(self.shape.shape.len(), 2); // sanity check for having a matrix
-        assert_eq!(self.shape.shape[0], other.shape.shape[0]); // need them to have the same length of a column (same amount of rows)
-        assert_eq!(other.shape.shape.len(), 2); // need the other to be a vector 1,n
-        assert_eq!(other.shape.shape[1], 1);
-
-        let vector_self = self.get_column_in_matrix(index);
-        let vector_to_overide = vector_self.matrix_sub(other);
-        self.override_column_in_matrix(&vector_to_overide, index)
-    }
-    pub fn add_column_vector_from_matrix(mut self, other : &Tensor<T>, index : usize) -> Tensor<T> {
-        assert_eq!(self.shape.shape.len(), 2); // sanity check for having a matrix
-        assert_eq!(self.shape.shape[0], other.shape.shape[0]); // need them to have the same length of a column (same amount of rows)
-        assert_eq!(other.shape.shape.len(), 2); // need the other to be a vector 1,n
-        assert_eq!(other.shape.shape[1], 1);
-
-        let vector_self = self.get_column_in_matrix(index);
-        let vector_to_overide = vector_self.matrix_add(other);
-        self.override_column_in_matrix(&vector_to_overide, index)
+        (self.matrix_sub(other)).vector_norm()
     }
 }
+
 impl<T> Tensor<T>
 where
     T: Clone + Zeroable + Sqrt,

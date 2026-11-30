@@ -1,6 +1,4 @@
 Operations needed:
-- Eucledian distance
-- Addition, subtraction with scalars
 - Cholesky decompression
 - LU
 - QR
@@ -32,3 +30,5 @@ Operations implemented:
 - Addition, subtraction of vectors from matrices
 - Column and row overrides in a Matrix based on vector
 - Element-wise multiplication
+- Addition, subtraction, mulitplication and division with scalars
+- Eucledian distance

@@ -327,4 +327,159 @@ mod math_ops_test {
         let stringer = Tensor::tensor_to_string(res);
         assert_eq!(stringer, "[[1,4,9],[16,25,36],[49,64,81]]".to_string())
     }
+
+    #[test]
+    fn test_scalar_tensor_mult(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![1.0, 1.0, 1.0],
+            vec![1.0, 1.0, 1.0],
+            vec![1.0, 1.0, 1.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let scalar = Tensor::tensor_scalar(2.0);
+        let B = A.multiply_scalar_tensor_with_matrix(&scalar);
+        let stringer = Tensor::tensor_to_string(B);
+
+        assert_eq!(stringer, "[[2,2,2],[2,2,2],[2,2,2]]".to_string())
+    }
+
+    #[test]
+    fn test_scalar_mult(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![1.0, 1.0, 1.0],
+            vec![1.0, 1.0, 1.0],
+            vec![1.0, 1.0, 1.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let B = A.multiply_scalar_with_matrix(2.0);
+        let stringer = Tensor::tensor_to_string(B);
+
+        assert_eq!(stringer, "[[2,2,2],[2,2,2],[2,2,2]]".to_string())
+    }
+
+    #[test]
+    fn test_scalar_tensor_div(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let scalar = Tensor::tensor_scalar(2.0);
+        let B = A.divide_scalar_tensor_with_matrix(&scalar);
+        let stringer = Tensor::tensor_to_string(B);
+
+        assert_eq!(stringer, "[[1,1,1],[1,1,1],[1,1,1]]".to_string())
+    }
+    #[test]
+    fn test_scalar_div(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let B = A.divide_scalar_with_matrix(2.0);
+        let stringer = Tensor::tensor_to_string(B);
+
+        assert_eq!(stringer, "[[1,1,1],[1,1,1],[1,1,1]]".to_string())
+    }
+    #[test]
+    fn test_element_wise_div(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![8.0, 4.0, 2.0],
+            vec![8.0, 4.0, 2.0],
+            vec![8.0, 4.0, 2.0],
+        ];
+        let b : Vec<Vec<f64>> = vec![
+            vec![1.0, 1.0, 1.0],
+            vec![2.0, 2.0, 2.0],
+            vec![8.0, 4.0, 2.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let B = Tensor::tensor_matrix(b);
+        let res = A.matrix_element_wise_division(&B);
+
+        let stringer = Tensor::tensor_to_string(res);
+        assert_eq!(stringer, "[[8,4,2],[4,2,1],[1,1,1]]".to_string())
+
+    }
+    #[test]
+    fn test_scalar_tensor_sub(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let scalar = Tensor::tensor_scalar(2.0);
+        let B = A.sub_scalar_tensor_with_matrix(&scalar);
+        let stringer = Tensor::tensor_to_string(B);
+
+        assert_eq!(stringer, "[[0,0,0],[0,0,0],[0,0,0]]".to_string())
+    }
+    #[test]
+    fn test_scalar_sub(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let B = A.sub_scalar_with_matrix(2.0);
+        let stringer = Tensor::tensor_to_string(B);
+
+        assert_eq!(stringer, "[[0,0,0],[0,0,0],[0,0,0]]".to_string())
+    }
+    #[test]
+    fn test_scalar_tensor_add(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let scalar = Tensor::tensor_scalar(2.0);
+        let B = A.add_scalar_tensor_with_matrix(&scalar);
+        let stringer = Tensor::tensor_to_string(B);
+
+        assert_eq!(stringer, "[[4,4,4],[4,4,4],[4,4,4]]".to_string())
+    }
+    #[test]
+    fn test_scalar_add(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let B = A.add_scalar_with_matrix(2.0);
+        let stringer = Tensor::tensor_to_string(B);
+
+        assert_eq!(stringer, "[[4,4,4],[4,4,4],[4,4,4]]".to_string())
+    }
+    #[test]
+    fn test_distance_row(){
+        let a: Vec<f64> = vec![8.0, 10.0];
+        let A = Tensor::tensor_vector(a);
+        let b: Vec<f64> = vec![5.0, 6.0];
+        let B = Tensor::tensor_vector(b);
+
+        let norm = A.eucledian_distance_row(&B);
+        let stringer = Tensor::tensor_to_string(norm);
+
+        assert_eq!(stringer, "5")
+    }
+    #[test]
+    fn test_distance_col(){
+        let a: Vec<f64> = vec![8.0, 10.0];
+        let A = Tensor::tensor_vector(a);
+        let b: Vec<f64> = vec![5.0, 6.0];
+        let B = Tensor::tensor_vector(b);
+
+        let norm = (A.transpose()).eucledian_distance_col(&B.transpose());
+        let stringer = Tensor::tensor_to_string(norm);
+
+        assert_eq!(stringer, "5")
+    }
 }
