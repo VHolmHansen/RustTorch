@@ -1,7 +1,7 @@
 Operations needed:
-- Cholesky decompression
 - LU
 - QR
+- Finding determinant
 - Eigenvalues and eigen vectors
 - SVD
 - Inverse
@@ -17,7 +17,6 @@ Operations needed:
   - GeLU
   - Exponential
 - General map function
-- Check positive definite
 
 Operations implemented:
 - Matrix mult
@@ -32,3 +31,7 @@ Operations implemented:
 - Element-wise multiplication
 - Addition, subtraction, mulitplication and division with scalars
 - Eucledian distance
+- Check matrix equivalence
+- Check matrix symmetry
+- Cholesky decompression
+- Check if positive definite

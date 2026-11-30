@@ -734,7 +734,7 @@ where
         assert_eq!(self.shape.shape.len(), 2);
         self.map(|a| a + &other)
     }
-    
+
 }
 impl<T> Tensor<T>
 where
@@ -854,7 +854,7 @@ where
     }
 }
 impl<T> Tensor<T>
-where 
+where
     T: Clone + Zeroable+ Sqrt,
     for<'a> &'a T: Mul<&'a T, Output = T>, for<'a> &'a T: Add<&'a T, Output = T>, for<'a> &'a T: Sub<&'a T, Output = T>
 {
@@ -896,6 +896,67 @@ where
         Tensor {
             shape: TensorShape::new(vec![]), // it is supposed to have 0 dimensions
             storage: TensorStorage { data: vec![value.storage.index(0).clone()] },
+        }
+    }
+}
+
+impl<T> Tensor<T>
+where T: Clone + Zeroable,
+      for<'a> &'a T: PartialEq<&'a T>
+{
+    pub fn check_tensor_equivalence(&self, other : &Tensor<T>) -> bool {
+       if self.shape.shape != other.shape.shape {
+           return false;
+       }
+        ((self.broadcast_op(other, &[(0,0), (1,1)], |a,b| a == b))
+            .reduce(1, |a, b| *a && *b)).reduce(0, |a, b| *a && *b).storage[0]
+    }
+    pub fn check_symmetric_matrix(&self) -> bool {
+        assert_eq!(self.shape.shape.len(), 2);
+        self.check_tensor_equivalence(&self.transpose())
+    }
+}
+impl<T> Tensor<T>
+where T: Clone + Zeroable + Sqrt + std::cmp::PartialOrd + std::ops::SubAssign<T>,
+    for <'a> &'a T: Add<&'a T, Output = T>, for <'a> &'a T: Sub<&'a T, Output = T>, for<'a> &'a T: Mul<&'a T, Output = T>,
+      for<'a> &'a T: PartialEq<&'a T>, for <'a> &'a T: Div<&'a T, Output = T> {
+    fn cholesky_upper(&self) -> Option<Tensor<T>> {
+        let rows = self.shape.shape[0];
+        let cols = self.shape.shape[0];
+        let mut A = self.clone();
+        let mut L = Self::zeros(vec![rows, cols]);
+        for k in 0..rows {
+            if !(A.storage[A.shape.ravel_index(&[k, k])] > T::zero()) {
+                return None;
+            }
+            L.storage[L.shape.ravel_index(&[k, k])] = T::sqrt(&A.storage[A.shape.ravel_index(&[k, k])]);
+            for i in (k+1)..rows {
+                L.storage[L.shape.ravel_index(&[i, k])] =
+                    &A.storage[A.shape.ravel_index(&[i, k])] / &L.storage[L.shape.ravel_index(&[k, k])]
+            }
+            for i in (k+1)..rows{
+                for j in (k+1)..rows{
+                    A.storage[L.shape.ravel_index(&[i, j])] -=
+                        &L.storage[L.shape.ravel_index(&[i, k])] * &L.storage[L.shape.ravel_index(&[j, k])];
+                }
+            }
+        }
+        Some (L)
+    }
+
+    pub fn cholesky_decomp(&self) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        assert!(self.check_symmetric_matrix());
+        match self.cholesky_upper() {
+            None => panic!("cannot decompose"),
+            Some(v) => v
+        }
+    }
+    
+    pub fn check_positive_definite(&self) -> bool {
+        match self.cholesky_upper() {
+            None => false,
+            Some (_) => true
         }
     }
 }

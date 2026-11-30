@@ -479,7 +479,104 @@ mod math_ops_test {
 
         let norm = (A.transpose()).eucledian_distance_col(&B.transpose());
         let stringer = Tensor::tensor_to_string(norm);
-
         assert_eq!(stringer, "5")
+    }
+
+    #[test]
+    fn test_check_matrix_equiv_true(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+        ];
+        let b: Vec<Vec<f64>> = vec![
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let B = Tensor::tensor_matrix(b);
+
+        assert!(A.check_tensor_equivalence(&B))
+    }
+    #[test]
+    fn test_check_matrix_equiv_false(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+        ];
+        let b: Vec<Vec<f64>> = vec![
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 1.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let B = Tensor::tensor_matrix(b);
+
+        assert_eq!(A.check_tensor_equivalence(&B), false)
+    }
+    #[test]
+    fn test_check_symmetric_matrix_true(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        assert!(A.check_symmetric_matrix())
+    }
+    #[test]
+    fn test_check_symmetric_matrix_false(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![2.0, 2.0, 2.0],
+            vec![2.0, 2.0, 2.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        assert_eq!(A.check_symmetric_matrix(), false)
+    }
+
+    #[test]
+    fn test_cholesky_decomp(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![25.0, 15.0, -5.0],
+            vec![15.0, 18.0, 0.0],
+            vec![-5.0, 0.0, 11.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let lower_triangle = A.cholesky_decomp();
+        let A_clone = lower_triangle.matrix_mul(&lower_triangle.transpose());
+        assert!(A_clone.check_tensor_equivalence(&A))
+    }
+    #[test]
+    #[should_panic]
+    fn test_cholesky_decomp_fails(){
+        // it isnt positive definite
+        let a : Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0],
+            vec![2.0, 1.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let lower_triangle = A.cholesky_decomp();
+    }
+
+    #[test]
+    fn test_positive_definite_true(){
+        let a: Vec<Vec<f64>> = vec![
+            vec![25.0, 15.0, -5.0],
+            vec![15.0, 18.0, 0.0],
+            vec![-5.0, 0.0, 11.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        assert!(A.check_positive_definite())
+    }
+    #[test]
+    fn test_positive_definite_false(){
+        let a : Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0],
+            vec![2.0, 1.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        assert_eq!(A.check_positive_definite(), false)
     }
 }

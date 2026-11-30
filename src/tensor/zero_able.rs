@@ -24,3 +24,9 @@ impl Zeroable for i64 {
         0
     }
 }
+
+impl Zeroable for bool {
+    fn zero() -> bool {
+        false
+    }
+}
