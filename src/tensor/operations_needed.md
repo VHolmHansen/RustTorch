@@ -1,7 +1,6 @@
 Operations needed:
 - LU
 - QR
-- Finding determinant
 - Eigenvalues and eigen vectors
 - SVD
 - Inverse
@@ -10,7 +9,6 @@ Operations needed:
 - Solving $Ax=b$
 - Functions that simply check: if square, is symmetric and orthogonal
 - Frobenius norm
-- Trace, sum of the diagonal
 - Various machine learning operations
   - Softmax
   - ReLU
@@ -35,3 +33,6 @@ Operations implemented:
 - Check matrix symmetry
 - Cholesky decompression
 - Check if positive definite
+- Trace, sum of the diagonal
+- Various Machine learning operations
+  - Exponential

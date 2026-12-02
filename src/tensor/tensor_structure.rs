@@ -2,10 +2,10 @@
 // https://huggingface.co/blog/KeighBee/tensors-from-scratch-in-rust-p2
 // https://huggingface.co/blog/KeighBee/tensors-from-scratch-in-rust-p3
 
-use crate::tensor::zero_able::*;
+use std::cmp::min;
 use std::ops::{Add, Div, Mul, RangeInclusive, Sub}; // range inclusive, is  the rust 1..=2, so a range that is also inclusive
 use std::ops::{Index, IndexMut};
-use crate::tensor::sqrt::Sqrt;
+use crate::tensor::traits_for_tensor::{Exp, Sqrt, Zeroable};
 
 // getting these from std makes it so we should be able to say Tensor[index] = ...
 #[derive(Debug, Clone, PartialEq)]
@@ -734,6 +734,19 @@ where
         assert_eq!(self.shape.shape.len(), 2);
         self.map(|a| a + &other)
     }
+    pub fn trace(mut self) -> T {
+        assert_eq!(self.shape.shape.len(), 2); // sanity check for having a matrix
+        let rows = self.shape.shape[0];
+        let cols = self.shape.shape[1];
+
+        let index = std::cmp::min(rows, cols);
+
+        let mut res = T::zero();
+        for i in 0..index {
+            res = &res + &self.storage[self.shape.ravel_index(&[i, i])]
+        }
+        res
+    }
 
 }
 impl<T> Tensor<T>
@@ -1000,5 +1013,12 @@ impl<T> Tensor<T> where T: Clone + Zeroable {
             j += 1;
         }
         self
+    }
+}
+impl<T> Tensor<T>
+where T: Clone + Zeroable + Exp
+{
+    pub fn exp_tensor(&self) -> Tensor<T> {
+        self.map(|a| a.exp())
     }
 }

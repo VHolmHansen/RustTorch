@@ -579,4 +579,57 @@ mod math_ops_test {
         let A = Tensor::tensor_matrix(a);
         assert_eq!(A.check_positive_definite(), false)
     }
+    #[test]
+    fn test_trace(){
+        let a : Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0],
+            vec![2.0, 1.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let trace = A.trace();
+        assert_eq!(trace, 2.0);
+
+        let a : Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0],
+            vec![2.0, 1.0],
+            vec![2.0, 1.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let trace = A.trace();
+        assert_eq!(trace, 2.0);
+
+        let a : Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0, 3.0],
+            vec![2.0, 1.0, 3.0],
+            vec![2.0, 1.0, 1.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let trace = A.trace();
+        assert_eq!(trace, 3.0)
+    }
+
+    #[test]
+    fn test_exponential(){
+        let a : Vec<Vec<f64>> = vec![
+            vec![0.0, 0.0],
+            vec![0.0, 0.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let exp_res = A.exp_tensor();
+
+        let should_be = Tensor::tensor_matrix(vec![vec![1.0,1.0], vec![1.0,1.0]]);
+        assert!(exp_res.check_tensor_equivalence(&should_be))
+    }
+    #[test]
+    fn test_exponential_2(){
+        let a : Vec<Vec<f64>> = vec![
+            vec![1.0, 1.0],
+            vec![1.0, 0.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let exp_res = A.exp_tensor();
+
+        let should_be = Tensor::tensor_matrix(vec![vec![f64::exp(1.0),f64::exp(1.0)], vec![f64::exp(1.0),1.0]]);
+        assert!(exp_res.check_tensor_equivalence(&should_be))
+    }
 }
