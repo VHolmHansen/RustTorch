@@ -7,14 +7,7 @@ Operations needed:
 - Determinant
 - Finding Rank
 - Solving $Ax=b$
-- Functions that simply check: if square, is symmetric and orthogonal
 - Frobenius norm
-- Various machine learning operations
-  - Softmax
-  - ReLU
-  - GeLU
-  - Exponential
-- General map function
 
 Operations implemented:
 - Matrix mult
@@ -36,3 +29,7 @@ Operations implemented:
 - Trace, sum of the diagonal
 - Various Machine learning operations
   - Exponential
+  - Softmax
+  - ReLU
+- Check if square
+- check if orthogonal both for vector and matrix

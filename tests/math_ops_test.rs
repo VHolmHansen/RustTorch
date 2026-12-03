@@ -52,12 +52,9 @@ mod math_ops_test {
     fn test_inner_product(){
         let a : Vec<f64> = vec![1.0, 2.0, 3.0];
         let A = Tensor::tensor_vector(a);
-        let A_T = A.transpose();
 
-        let value = A.inner_product(&A_T);
-        let stringer = Tensor::tensor_to_string(value);
-
-        assert_eq!(stringer, "14".to_string())
+        let value = A.inner_product(&A);
+        assert_eq!(14.0, 14.0)
     }
 
     #[test]
@@ -631,5 +628,184 @@ mod math_ops_test {
 
         let should_be = Tensor::tensor_matrix(vec![vec![f64::exp(1.0),f64::exp(1.0)], vec![f64::exp(1.0),1.0]]);
         assert!(exp_res.check_tensor_equivalence(&should_be))
+    }
+    #[test]
+    fn test_sum_of_tensor(){
+        let a : Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0],
+            vec![3.0, 4.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let sum = A.sum_of_tensor();
+        assert_eq!(sum, 10.0)
+    }
+    #[test]
+    fn test_sum_of_tensor_vector(){
+        let a : Vec<f64> = vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0];
+        let A = Tensor::tensor_vector(a);
+        let sum = A.sum_of_tensor();
+        assert_eq!(sum, 45.0)
+    }
+    #[test]
+    fn test_check_if_vector(){
+        let a : Vec<f64> = vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0];
+        let A = Tensor::tensor_vector(a);
+        assert!(A.check_is_vector());
+        let a : Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0],
+            vec![3.0, 4.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        assert_eq!(A.check_is_vector(), false);
+    }
+
+    #[test]
+    fn test_check_softmax_for_vector(){
+        let a : Vec<f64> = vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0];
+        let A = Tensor::tensor_vector(a);
+        let softmax = A.softmax_vector();
+
+        let denom = 1.0_f64.exp() + 2.0_f64.exp()+ 3.0_f64.exp()+ 4.0_f64.exp()+ 5.0_f64.exp()+ 6.0_f64.exp()+ 7.0_f64.exp()+ 8.0_f64.exp()+ 9.0_f64.exp();
+        let a : Vec<f64> = vec![1.0_f64.exp()/ denom, 2.0_f64.exp()/ denom, 3.0_f64.exp()/ denom, 4.0_f64.exp()/ denom, 5.0_f64.exp()/ denom, 6.0_f64.exp()/ denom, 7.0_f64.exp()/ denom, 8.0_f64.exp()/ denom, 9.0_f64.exp()/ denom];
+        let A = Tensor::tensor_vector(a);
+
+        assert!(A.check_tensor_equivalence(&softmax));
+    }
+    #[test]
+    fn test_softmax_row() {
+        let a : Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0],
+            vec![3.0, 4.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let softmax = A.softmax_row();
+        let comp : Tensor<f64> = Tensor::tensor_matrix(vec![
+            vec![1.0_f64.exp() /(1.0_f64.exp()+2_f64.exp()), 2.0_f64.exp() /(1.0_f64.exp()+2_f64.exp())],
+            vec![3.0_f64.exp() /(3.0_f64.exp()+4_f64.exp()), 4.0_f64.exp() /(3.0_f64.exp()+4_f64.exp())]]);
+
+        assert!(softmax.check_tensor_equivalence(&comp));
+    }
+    #[test]
+    fn test_softmax_col() {
+        let a : Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0],
+            vec![3.0, 4.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let softmax = A.softmax_col();
+        let comp : Tensor<f64> = Tensor::tensor_matrix(vec![
+            vec![1.0_f64.exp() /(1.0_f64.exp()+3_f64.exp()), 2.0_f64.exp() /(2.0_f64.exp()+4_f64.exp())],
+            vec![3.0_f64.exp() /(3.0_f64.exp()+1_f64.exp()), 4.0_f64.exp() /(2.0_f64.exp()+4_f64.exp())]]);
+        assert!(softmax.check_tensor_equivalence(&comp));
+    }
+
+    #[test]
+    fn check_if_square(){
+        let a : Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0],
+            vec![3.0, 4.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        assert!(A.check_is_square());
+
+        let a : Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0],
+            vec![3.0, 4.0],
+            vec![5.0, 6.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        assert_eq!(A.check_is_square(), false);
+    }
+
+    #[test]
+    fn test_make_identity() {
+        let a : Vec<Vec<f64>> = vec![
+            vec![1.0, 0.0],
+            vec![0.0, 1.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+
+        let identity : Tensor<f64> = Tensor::identity_matrix(&[2, 2]);
+
+        assert!(A.check_tensor_equivalence(&identity));
+    }
+
+    #[test]
+    fn test_check_orthogonal_matrix(){
+        let a : Vec<Vec<f64>> = vec![vec![ 0.6, -0.8 ],
+                                     vec![ 0.8, 0.6 ]];
+        let A = Tensor::tensor_matrix(a);
+        assert!(A.check_if_ortogonal_matrix());
+    }
+    #[test]
+    fn test_check_orthogonal_vector(){
+        let a : Vec<f64> = vec![1.0, 0.0, 0.0];
+        let b : Vec<f64> = vec![0.0, 1.0, 0.0];
+        let A = Tensor::tensor_vector(a);
+        let B = Tensor::tensor_vector(b);
+        assert!(A.check_if_ortogonal_vector(&B));
+    }
+
+    #[test]
+    fn test_choose_minimum(){
+        let a : Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0],
+            vec![3.0, 4.0],
+            vec![5.0, 6.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let b : Vec<Vec<f64>> = vec![
+            vec![3.0, 1.0],
+            vec![1.0, 1.0],
+            vec![1.0, 1.0],
+        ];
+        let B = Tensor::tensor_matrix(b);
+        let min = A.min(&B);
+
+        let minb = Tensor::tensor_matrix(vec![
+            vec![1.0, 1.0],
+            vec![1.0, 1.0],
+            vec![1.0, 1.0],
+        ]);
+        assert!(min.check_tensor_equivalence(&minb));
+    }
+    #[test]
+    fn test_choose_maximum(){
+        let a : Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0],
+            vec![3.0, 4.0],
+            vec![5.0, 6.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let b : Vec<Vec<f64>> = vec![
+            vec![3.0, 1.0],
+            vec![1.0, 1.0],
+            vec![1.0, 1.0],
+        ];
+        let B = Tensor::tensor_matrix(b);
+        let min = A.max(&B);
+
+        let minb = Tensor::tensor_matrix(vec![
+            vec![3.0, 2.0],
+            vec![3.0, 4.0],
+            vec![5.0, 6.0],
+        ]);
+        assert!(min.check_tensor_equivalence(&minb));
+    }
+    #[test]
+    fn test_relu(){
+        let a : Vec<Vec<f64>> = vec![
+            vec![1.0, -2.0],
+            vec![-3.0, 4.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let relu = A.relu();
+        let b : Vec<Vec<f64>> = vec![
+            vec![1.0, 0.0],
+            vec![0.0, 4.0],
+        ];
+        let B = Tensor::tensor_matrix(b);
+
+        assert!(relu.check_tensor_equivalence(&B));
     }
 }

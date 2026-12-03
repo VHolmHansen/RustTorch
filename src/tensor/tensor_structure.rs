@@ -5,7 +5,7 @@
 use std::cmp::min;
 use std::ops::{Add, Div, Mul, RangeInclusive, Sub}; // range inclusive, is  the rust 1..=2, so a range that is also inclusive
 use std::ops::{Index, IndexMut};
-use crate::tensor::traits_for_tensor::{Exp, Sqrt, Zeroable};
+use crate::tensor::traits_for_tensor::{Exp, Maximum, Minimum, Sqrt, Zeroable};
 
 // getting these from std makes it so we should be able to say Tensor[index] = ...
 #[derive(Debug, Clone, PartialEq)]
@@ -578,6 +578,17 @@ impl<T: Clone + Zeroable> Tensor<T> {
             storage: TensorStorage { data },
         }
     }
+    pub fn identity_matrix(shape : &[usize]) -> Self {
+        assert_eq!(shape.len(), 2);
+        let mut matrix = Tensor::zeros(Vec::from(shape));
+        let min = std::cmp::min(shape[0], shape[1]);
+
+        for i in 0..min {
+            matrix.storage.data[matrix.shape.ravel_index(&[i, i])] = T::one();
+        }
+        matrix
+    }
+
     pub fn three_dimensional_tensor(value: Vec<Vec<Vec<T>>>) -> Self {
         let height = value.len();
         let width = value[0].len();
@@ -596,6 +607,11 @@ impl<T: Clone + Zeroable> Tensor<T> {
             shape: TensorShape::new(vec![height, width, depth]),
             storage: TensorStorage { data },
         }
+    }
+
+    pub fn check_is_square(&self) -> bool {
+        assert_eq!(self.shape.shape.len(), 2);
+        self.shape.shape[0] == self.shape.shape[1]
     }
 }
 impl<T> Tensor<T> where T: Clone + Zeroable + std::fmt::Display {
@@ -747,6 +763,12 @@ where
         }
         res
     }
+    pub fn sum_of_tensor(&self) -> T {
+        let dimensions = self.shape.shape.len();
+        ((0..dimensions-1).rev().fold(
+            self.reduce(dimensions - 1, |a, b| a + b),
+            |acc, i| acc.reduce(i, |a, b| a + b))).storage.data[0].clone()
+    }
 
 }
 impl<T> Tensor<T>
@@ -852,18 +874,49 @@ where
 
         matrix_mul
     }
-    pub fn inner_product(&self, other: &Tensor<T>) -> Tensor<T> {
-        assert_eq!(self.shape.shape.len(), 2);
-        assert_eq!(self.shape.shape.len(), other.shape.shape.len());
-        assert_eq!(self.shape.shape[0], other.shape.shape[1]);
-        assert_eq!(self.shape.shape[0], 1);
-        assert_eq!(self.shape.shape[1], other.shape.shape[0]);
-
-        let value = self.matrix_mul(other);
-        Tensor {
-            shape: TensorShape::new(vec![]), // it is supposed to have 0 dimensions
-            storage: TensorStorage { data: vec![value.storage.index(0).clone()] },
+    pub fn inner_product(&self, other: &Tensor<T>) -> T {
+        match self.shape.shape[..] {
+            [1, n1] => {
+                match other.shape.shape[..] {
+                    [1, n] => {
+                        assert_eq!(n1, n);
+                        let value = self.matrix_mul(&other.transpose());
+                        value.storage.data[0].clone()
+                    },
+                    [n, 1] => {
+                        assert_eq!(n1, n);
+                        let value = self.matrix_mul(other);
+                        value.storage.data[0].clone()
+                    }
+                    _ => {
+                        panic!("illegal shape of vector")
+                    }
+                }
+            }
+            [n1, 1] => {
+                match other.shape.shape[..] {
+                    [1, n] => {
+                        assert_eq!(n1, n);
+                        let value = self.transpose().matrix_mul(&other.transpose());
+                        value.storage.data[0].clone()
+                    },
+                    [n, 1] => {
+                        assert_eq!(n1, n);
+                        let value = self.transpose().matrix_mul(other);
+                        value.storage.data[0].clone()
+                    }
+                    _ => {
+                        panic!("illegal shape of vector")
+                    }
+                }
+            }
+            _ => {
+                panic!("illegal shape of vector")
+            }
         }
+
+
+
     }
 }
 impl<T> Tensor<T>
@@ -927,6 +980,15 @@ where T: Clone + Zeroable,
     pub fn check_symmetric_matrix(&self) -> bool {
         assert_eq!(self.shape.shape.len(), 2);
         self.check_tensor_equivalence(&self.transpose())
+    }
+
+    pub fn check_is_vector(&self) -> bool {
+        match self.shape.shape[..] {
+            [_] => true,
+            [_, 1] => true,
+            [1, _] => true,
+            _ => false,
+        }
     }
 }
 impl<T> Tensor<T>
@@ -1020,5 +1082,83 @@ where T: Clone + Zeroable + Exp
 {
     pub fn exp_tensor(&self) -> Tensor<T> {
         self.map(|a| a.exp())
+    }
+}
+impl<T> Tensor<T>
+where T: Clone + Zeroable + Exp, for<'a> &'a T: Add<&'a T, Output = T>,for<'a> &'a T: PartialEq<&'a T>,
+      for <'a> &'a T: Div<&'a T, Output = T> {
+
+    pub fn softmax_vector(&self) -> Tensor<T> {
+        assert!(self.check_is_vector());
+        let exp_tensor = self.exp_tensor();
+        let denom = exp_tensor.sum_of_tensor();
+        exp_tensor.divide_scalar_with_matrix(denom)
+    }
+}
+
+impl<T> Tensor<T>
+where T: Clone + Zeroable + Exp, for<'a> &'a T: Add<&'a T, Output = T>,
+      for <'a> &'a T: Div<&'a T, Output = T> {
+    pub fn softmax_row(&self) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        let exp_tensor = self.exp_tensor();
+        let denoms = exp_tensor.reduce(1, |a, b| a+b);
+        exp_tensor.broadcast_op(&denoms, &[(0, 0)], |a, b| a / b)
+    }
+    pub fn softmax_col(&self) -> Tensor<T> {
+        let exp_tensor = self.exp_tensor();
+        let denoms = exp_tensor.reduce(0, |a, b| a+b);
+        exp_tensor.broadcast_op(&denoms, &[(1,0)], |a, b| a / b)
+    }
+}
+impl<T> Tensor<T>
+where T: Clone + Zeroable + Exp, for<'a> &'a T: Add<&'a T, Output = T>,for<'a> &'a T: PartialEq<&'a T>,
+      for <'a> &'a T: Mul<&'a T, Output = T> {
+    pub fn check_if_ortogonal_matrix(&self) -> bool {
+        match self.shape.shape[..] {
+            [n1, n2] => {
+                let transpose_equal_transpose = (self.matrix_mul(&self.transpose())).check_tensor_equivalence(&self.transpose().matrix_mul(&self));
+                let ident = (self.matrix_mul(&self.transpose())).check_tensor_equivalence(&Self::identity_matrix(&*self.shape.shape));
+                ident && transpose_equal_transpose
+            }
+            _ => {
+                panic!("Has to be matrix or vector to be orthogonal")
+            }
+        }
+    }
+    pub fn check_if_ortogonal_vector(&self, other : &Tensor<T>) -> bool {
+        match self.shape.shape[..] {
+            [1, n] => {
+                &(self.inner_product(other)) == &T::zero()
+            }
+            [n, 1] => {
+                &(self.inner_product(other)) == &T::zero()
+            }
+            _ => {
+                panic!("Has to be a vector")
+            }
+        }
+    }
+}
+
+impl<T> Tensor<T>
+where T: Clone + Zeroable + Minimum {
+    pub fn min(&self, other : &Tensor<T>) -> Tensor<T> {
+        let dims = self.shape.shape.len();
+        assert_eq!(dims, other.shape.shape.len(), "min needs tensors with the same number of axes");
+        let pairs: Vec<(usize, usize)> = (0..dims).map(|i| (i, i)).collect();
+        self.broadcast_op(other, &pairs, |a, b| T::minimum(a, b))
+    }
+}
+impl<T> Tensor<T>
+where T: Clone + Zeroable + Maximum {
+    pub fn max(&self, other : &Tensor<T>) -> Tensor<T> {
+        let dims = self.shape.shape.len();
+        assert_eq!(dims, other.shape.shape.len(), "min needs tensors with the same number of axes");
+        let pairs: Vec<(usize, usize)> = (0..dims).map(|i| (i, i)).collect();
+        self.broadcast_op(other, &pairs, |a, b| T::maximum(a, b))
+    }
+    pub fn relu(&self) -> Tensor<T> {
+        self.map(|a| T::maximum(a, &T::zero()))
     }
 }
