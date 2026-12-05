@@ -638,6 +638,7 @@ impl<T> Tensor<T> where T: Clone + Zeroable + std::fmt::Display {
                     let index = &[0, i];
                     let current_val = tensor.index(index).clone();
                     stringer.push_str(&*current_val.to_string());
+                    println!("{}", current_val);
                     if i != n-1 {
                         stringer.push_str(",");
                         stringer.push_str("\n");
@@ -1044,9 +1045,28 @@ impl<T> Tensor<T> where T: Clone + Zeroable {
         assert_eq!(self.shape.shape.len(), 2);
         self.slice_mut(0, index..=index) // slice doesnt update the storage
     }
+    pub fn get_row_in_matrix_to_column(&self, row_index : usize, col_index : usize) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        let new = self.get_row_in_matrix(row_index);
+        let new_storage = new.storage.data[0..=col_index].to_vec();
+
+        Tensor {
+            shape: TensorShape::new(vec![1, col_index+1]),
+            storage: TensorStorage { data: new_storage },
+        }
+    }
     pub fn get_column_in_matrix(&self, index : usize) -> Tensor<T> {
         assert_eq!(self.shape.shape.len(), 2);
         self.slice_mut(1, index..=index)
+    }
+    pub fn get_column_in_matrix_to_column(&self, col_index : usize, row_index : usize) -> Tensor<T> {
+        assert_eq!(self.shape.shape.len(), 2);
+        let new = self.get_column_in_matrix(col_index);
+        let new_storage = new.storage.data[0..=row_index].to_vec();
+        Tensor {
+            shape: TensorShape::new(vec![row_index+1, 1]),
+            storage: TensorStorage { data: new_storage },
+        }
     }
 
     pub fn override_row_in_matrix(mut self, other : &Tensor<T>, index : usize) -> Tensor<T> {
@@ -1160,5 +1180,47 @@ where T: Clone + Zeroable + Maximum {
     }
     pub fn relu(&self) -> Tensor<T> {
         self.map(|a| T::maximum(a, &T::zero()))
+    }
+}
+
+impl<T> Tensor<T>
+// it has copy to make the algorithm a lot simpler
+where T: Clone + Zeroable+Copy, for<'a> &'a T: Add<&'a T, Output = T>, for<'a> &'a T: Sub<&'a T, Output = T>,for<'a> &'a T: Mul<&'a T, Output = T>,
+      for<'a> &'a T: Div<&'a T, Output = T>
+{
+    pub fn LU(self) -> (Tensor<T>, Tensor<T>) {
+        assert!(&self.check_is_square());
+        assert_eq!(self.shape.shape.len(), 2);
+
+        let dim = self.shape.shape[0].clone();
+
+        let mut L = Self::identity_matrix(&self.shape.shape);
+        let mut U = Self::zeros(self.shape.shape.clone());
+
+        for k in 0..dim {
+            // first we need to look at row k of U
+            for j in k..dim {
+                let subst = if k == 0 {
+                    T::zero()
+                } else {
+                    let small_l = L.get_row_in_matrix_to_column(k, k - 1);
+                    let small_u = U.get_column_in_matrix_to_column(j, k - 1);
+                    small_l.inner_product(&small_u)
+                };
+                U.storage.data[U.shape.ravel_index(&[k, j])] = &self.storage.data[self.shape.ravel_index(&[k, j])] - &subst;
+            }
+            for i in (k + 1)..dim {
+                let subst = if k == 0 {
+                    T::zero()
+                } else {
+                    let small_l = L.get_row_in_matrix_to_column(i, k - 1);
+                    let small_u = U.get_column_in_matrix_to_column(k, k - 1);
+                    small_l.inner_product(&small_u)
+                };
+                L.storage.data[L.shape.ravel_index(&[i, k])] =
+                    &(&self.storage.data[self.shape.ravel_index(&[i, k])] - &subst) / &U.storage.data[U.shape.ravel_index(&[k, k])];
+            }
+        }
+        (L, U)
     }
 }

@@ -1,5 +1,4 @@
 Operations needed:
-- LU
 - QR
 - Eigenvalues and eigen vectors
 - SVD
@@ -33,3 +32,4 @@ Operations implemented:
   - ReLU
 - Check if square
 - check if orthogonal both for vector and matrix
+- LU

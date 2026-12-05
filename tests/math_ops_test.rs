@@ -808,4 +808,54 @@ mod math_ops_test {
 
         assert!(relu.check_tensor_equivalence(&B));
     }
+    #[test]
+    fn test_get_row_to_col_in_matrix(){
+        let a : Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0, 3.0, 4.0, 5.0],
+            vec![3.0, 4.0, 3.0, 4.0, 5.0],
+            vec![5.0, 6.0, 3.0, 4.0, 5.0],
+            vec![6.0, 6.0, 3.0, 4.0, 5.0],
+            vec![8.0, 6.0, 3.0, 4.0, 5.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let row = Tensor::tensor_to_string(A.get_row_in_matrix_to_column(1, 3));
+        assert_eq!(row,"[3, 4, 3, 4]".to_string());
+        let row = Tensor::tensor_to_string(A.get_row_in_matrix_to_column(0, 4));
+        assert_eq!(row,"[1, 2, 3, 4, 5]".to_string());
+        let row = Tensor::tensor_to_string(A.get_row_in_matrix_to_column(0, 3));
+        assert_eq!(row,"[1, 2, 3, 4]".to_string());
+    }
+    #[test]
+    fn test_get_col_to_row_in_matrix(){
+        let a : Vec<Vec<f64>> = vec![
+            vec![1.0, 2.0, 3.0, 4.0, 5.0],
+            vec![3.0, 4.0, 3.0, 4.0, 5.0],
+            vec![5.0, 6.0, 3.0, 4.0, 5.0],
+            vec![6.0, 6.0, 3.0, 4.0, 5.0],
+            vec![8.0, 6.0, 3.0, 4.0, 5.0],
+        ];
+        let A = Tensor::tensor_matrix(a);
+        let row = Tensor::tensor_to_string(A.get_column_in_matrix_to_column(1, 3));
+        assert_eq!(row,"[2,\n4,\n6,\n6]".to_string());
+        let row = Tensor::tensor_to_string(A.get_column_in_matrix_to_column(0, 4));
+        assert_eq!(row,"[1,\n3,\n5,\n6,\n8]".to_string());
+        let row = Tensor::tensor_to_string(A.get_column_in_matrix_to_column(0, 3));
+        assert_eq!(row,"[1,\n3,\n5,\n6]".to_string());
+    }
+
+    #[test]
+    fn test_lu_decomposition(){
+        let a : Vec<Vec<f64>> = vec![vec![1.0, 2.0, 3.0],vec![4.0, 5.0, 6.0],vec![7.0, 8.0, 10.0]];
+        let A = Tensor::tensor_matrix(a);
+        let (L, U) = A.LU();
+
+        let l_equiv = vec![vec![1.0, 0.0, 0.0],vec![4.0, 1.0, 0.0],vec![7.0,2.0,1.0]];
+        let u_equiv = vec![vec![1.0, 2.0, 3.0],vec![0.0, -3.0, -6.0],vec![0.0,0.0,1.0]];
+
+        let L_equiv = Tensor::tensor_matrix(l_equiv);
+        let U_equiv = Tensor::tensor_matrix(u_equiv);
+
+        assert!(L.check_tensor_equivalence(&L_equiv));
+        assert!(U.check_tensor_equivalence(&U_equiv));
+    }
 }
